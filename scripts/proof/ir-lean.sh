@@ -29,13 +29,17 @@ tools="$kit/src/toolchain/benchmarks/proof/tools"
 lean_path=$(cd "$tools" && lake env printenv LEAN_PATH)
 lean_bin=$(cd "$tools" && lake env which lean)
 exporter=$(cd "$tools" && lake env which lean4export)
+# [SYNTH-GUARANTEES] `every_input`, the tactic that proves an answer for every input, shared by every suite.
+cp "$root/src/proofs/ir/EveryInput.lean" "$out/"
+lean_path="$out:$lean_path"
 lean() { LEAN_PATH="$1:$lean_path" "$lean_bin" --root="$1" -DwarningAsError=true -o "$1/$2.olean" "$1/$2.lean"; }
+lean "$out" EveryInput
 
 # Extract one compiled function (module and name hex-mangled) into its own standalone LLVM module.
 extract_ir() {
     local pattern=$1 symbol=$2 dest=$3
     { echo 'target triple = "arm64-apple-macosx15.0.0"'
-      awk -v pat="$pattern" '/^define / && index($0, pat) > 0 {on=1} on {print} on && /^}/ {exit}' "$out/program.ll" |
+      awk -v pat="$pattern" '/^define / && index($0, pat) > 0 && index($0, "double") == 0 {on=1} on {print} on && /^}/ {exit}' "$out/program.ll" |
         sed -E "1s/^define internal /define /; 1s/@[^(]+\\(/@${symbol}(/; 1s/ #[0-9]+ \\{/ {/"; } > "$dest"
     grep -q "define .* @${symbol}(" "$dest" || { echo "ir-lean: $symbol not found in the emitted IR" >&2; exit 1; }
 }
@@ -82,17 +86,73 @@ verify_ir_function() {
 }
 
 verify_ir_function "_8x52656e6465726572_6x736f6f6e6572\$mono" sooner EmittedSooner \
-    's/icmp sgt i64/icmp sge i64/' atPosition \
-    inside atPosition atSoonest beforePosition afterSoonest nextFrame lastFrame negative extremes emptyWindow
+    's/icmp sgt i64/icmp sge i64/' every \
+    every inside atPosition atSoonest beforePosition afterSoonest nextFrame lastFrame negative extremes emptyWindow
 
 verify_ir_function '_6x477261706873_12x6368616e6e656c436f756e74' channelCount EmittedChannelCount \
-    's/icmp sle i64/icmp slt i64/' maxChannel \
-    minChannel stereoChannel maxChannel zeroRejected negativeRejected overMaxRejected minInt64Rejected maxInt64Rejected
+    's/icmp sle i64/icmp slt i64/' every \
+    every minChannel stereoChannel maxChannel zeroRejected negativeRejected overMaxRejected minInt64Rejected maxInt64Rejected
 
 verify_ir_function '_6x52616e676573_9x76616c696453656564' validSeed EmittedValidSeed \
-    's/icmp sge i64/icmp sgt i64/' minSeed \
-    minSeed typicalSeed maxSeed zeroSeedRejected negativeSeedRejected modulusRejected minInt64SeedRejected maxInt64SeedRejected
+    's/icmp sge i64/icmp sgt i64/' every \
+    every minSeed typicalSeed maxSeed zeroSeedRejected negativeSeedRejected modulusRejected minInt64SeedRejected maxInt64SeedRejected
 
 verify_ir_function '_6x52616e676573_10x736d616c6c6572496e74' smallerInt EmittedSmallerInt \
     's/icmp slt i64/icmp sgt i64/' firstSmaller \
     firstSmaller secondSmaller equalValues negativeFirst bothNegative extremeMin extremeMax
+
+verify_ir_function '_12x477261696e43617074757265_6x636f6e666967' grainCaptureConfig EmittedGrainCaptureConfig \
+    's/1048576/1048575/' validBounds \
+    validBounds rejectedBounds
+
+verify_ir_function '_9x4f7363496e70757473_13x69735061747465726e42797465' isPatternByte EmittedOscPatternByte \
+    's/, 42$/, 43/' patternBytesRejected \
+    patternBytesRejected ordinaryBytesAllowed
+
+verify_ir_function '_14x4c696e6561725068617365457173_10x64657369676e53697a65' designSize EmittedLinearPhaseSize \
+    's/icmp sgt i64/icmp sge i64/' designBoundaries \
+    designBoundaries
+
+verify_ir_function '_14x4c696e6561725068617365457173_12x636f6e766f6c766553697a65' convolveSize EmittedLinearPhaseConvolve \
+    's/, 511$/, 510/' tierBoundaries \
+    tierBoundaries extremes
+
+verify_ir_function '_13x486f7374526573706f6e736573_5x636f756e74' hostChunkCount EmittedHostChunkCount \
+    's/icmp slt i64/icmp sgt i64/' belowCap \
+    belowCap atAndAboveCap
+
+verify_ir_function '_13x486f7374526573706f6e736573_9x73616d654e6f746573' sameNotes EmittedHostSameNotes \
+    's/, 1$/, 2/' matchingFlags \
+    matchingFlags mismatchedFlags
+
+verify_ir_function '_8x466f726d756c6173_5x6469676974' formulaDigit EmittedFormulaDigit \
+    's/, 57$/, 56/' every \
+    every validDigits rejectedBytes
+
+verify_ir_function '_8x466f726d756c6173_6x6c6574746572' formulaLetter EmittedFormulaLetter \
+    's/, 122$/, 121/' validLetters \
+    validLetters rejectedBytes
+
+verify_ir_function '_3x4f7363_5x7374616d70' oscStamp EmittedOscStamp \
+    's/4294967295/4294967294/' validStamps \
+    validStamps rejectedStamps
+
+verify_ir_function "_6x52616e676573_6x77697468696e\$mono" rangesWithin EmittedRangesWithin \
+    's/icmp sle i64/icmp slt i64/' inBounds \
+    inBounds outOfBounds
+
+verify_ir_function "_11x42656174536c6963657273_10x636c616d705570706572\$mono" beatClampUpper EmittedBeatClampUpper \
+    's/icmp sle i64/icmp sgt i64/' belowAndAtUpper \
+    belowAndAtUpper aboveUpper
+
+verify_ir_function "_6x486f73746564_5x6c61746572\$mono" hostedLater EmittedHostedLater \
+    's/icmp sgt i64/icmp slt i64/' firstLater \
+    firstLater secondOrEqual
+
+verify_ir_function "_12x477261696e43617074757265_14x72657461696e65644672616d6573\$mono" grainRetained EmittedGrainRetained \
+    's/icmp slt i64/icmp sgt i64/' underCapacity \
+    underCapacity atAndOverCapacity
+
+verify_ir_function "_13x537065637472616c5065616b73_6x61744d6f7374\$mono" spectralAtMost EmittedSpectralAtMost \
+    's/icmp sgt i64/icmp slt i64/' withinLimit \
+    withinLimit clampedToLimit

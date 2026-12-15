@@ -1,6 +1,58 @@
 # Perception Studio device designs [DEVICE]
 
+These are proposals. Several have been rejected or are being redrawn: check the [design critique](../critique.md) before building from any of them.
+
+## 🚨 Rules every design here must obey [DAW-TERMS]
+
+From the user. The [specification](../../specs/studio/studio.md#-critical-a-track-is-not-a-channel-daw-terms-) is the authority. A picture that breaks one is wrong and gets redrawn.
+
+1. **One track, one patch.** A track is a row on the Timeline. Tracks run top to bottom, and their rolls run left to right.
+2. **A patch has at most one audio output**, and optionally one MIDI output. A track box never has two audio output jacks.
+3. **A patch also works alone as a self-contained VST3.** Never draw a track, bus, send or Master inside a patch.
+4. **A channel is an audio stream**, with left and right or more inside it. Stereo is one channel.
+5. **A bus is a channel with no track.** Never draw one on the Timeline or give it notes or a patch. Buses split and join signal across tracks.
+6. **Routing is cables.** A send is a second cable with its own level. No send forms, lists or dialogs.
+7. **Expect 30 or more channels.** Draw every mixing or routing screen with 40 tracks and 8 buses as well as a small song.
+8. **Instrument mode is accepted.** Leave it alone.
+
 Designs for the reference Perception Studio device and its face in Perception Studio. See [Perception Studio device hardware](../../specs/device/hardware.md#perception-device-hardware-device-hw), the [Instrument builder](../../specs/studio/patch-editor.md#instrument-builder-studio-instrument) and the [typed device model](device.td).
+
+## Desktop Instrument Mode [STUDIO-INSTRUMENT-DEVICE]
+
+Open the [interactive design](instrument.html) in a desktop browser. [Instrument](instrument-play.png) puts the patch’s macros at the physical centres in the enclosure drawing. Drag a knob vertically, use the arrow keys or click a switch. [Patch](instrument-graph.png) shows the same sound as connected modules. Switching views preserves the current amounts.
+
+Choose [Edit mappings](instrument-map.png) and select Brightness. [Learn](instrument-learn.png) waits for the next MIDI controller. Click the MIDI test input to simulate that movement, then send OSC 0.75. At 75% the squared cutoff rises to 4700 Hz while linear damping falls to 30%. Switch to Patch to check both values. The example uses simulated inputs and produces no audio.
+
+Open the [unassigned example](instrument.html#unassigned). In Edit mappings, select [K4](instrument-assign.png) and assign Motion. The slot gains the macro’s pointer, arc, label and value. Unassigning preserves the macro and its controller bindings. Empty slots retain the full hardware detail, a neutral lever or dark lamp and a muted label. They ignore input in Play.
+
+## Instrument Designer [STUDIO-INSTRUMENT-EDIT]
+
+Open [Designer](instrument.html#designer) to edit a custom screen for the same patch. The [layout editor](instrument-designer.png) puts control kinds and the selection list on the left, the playable surface in the centre and the selected control’s settings on the right.
+
+- **Place a control.** Click Knob, Slider, Toggle or Pad. Drag the new control onto the 16 px grid and resize it with the lower-right handle. Overlapping moves stop at the last valid position. Undo and Redo cover layout edits.
+- **Assign a macro.** Pick a compatible macro from the list. A disabled entry is already in use. Choosing Unassigned keeps the control visible and silent. Removing a control frees its macro and keeps the MIDI, OSC and parameter mappings intact.
+- **Label the face.** Rename Brightness to Spark. The caption changes while the OSC address and filter and room targets stay the same. Edit mappings opens the selected macro. Back to Designer returns to the draft.
+- **Try the instrument.** In [Preview](instrument-preview.png), Spark has been reassigned to Motion. Drag it to change modulation depth. Save layout opens the custom face in Instrument Mode. Device face returns to the fixed physical layout. Both use the same live amounts.
+
+The prototype saves the layout in browser storage for this example. Cancel discards layout edits. Playing the instrument changes the shared amounts immediately. The product stores faces with the patch under [STUDIO-INSTRUMENT-PATCH](../../specs/studio/patch-editor.md#macros-in-the-patch-studio-instrument-patch).
+
+## Modulators in Patch [DAW-MODULATORS]
+
+Open the [Patch prototype](instrument.html#patch). The [graph](instrument-graph.png) shows three modules in the **Modulator** class. Their mint output sockets emit control signals. Click an output, then click a parameter row. Choose the parameter to change a cable’s signed depth, invert it, disconnect it or inspect the sound at a point in the example.
+
+| Module | Input | Control signal |
+| --- | --- | --- |
+| LFO | Internal phase | A repeating bipolar waveform with rate and shape |
+| [ADSR](instrument-adsr.png) | Violet note gate | Attack, decay, sustain and release for each note |
+| [Envelope follower](instrument-follower.png) | Orange audio cable | Peak or RMS amplitude with attack, release and sensitivity |
+
+The follower is the audio-to-control converter. Select its module and load a local recording to trace its first channel for up to four seconds. The audio input stays an audio signal all the way to the converter. Only its control output can connect to a parameter.
+
+In the Filter inspector, scrub across Cutoff. The dashed line is the base set by Brightness. The white trace adds every incoming control signal times its cable depth, then clips once to the parameter range. At 1.5 seconds the example’s LFO contributes +1200 Hz, while the follower subtracts about 21.51 Hz. The 3476.8 Hz base therefore becomes 4655.29 Hz. Removing a control cable leaves the base and its macro binding intact. See [SYNTH-GRAPH-MODULATION](../../specs/synth/graph.md#routed-modulation-synth-graph-modulation).
+
+## Shared controls [DAW-CONTROLS-DIAL]
+
+[Patch Controls](../studio-timeline/patch-controls.html), the device, the module inspector and Designer use [one control stylesheet](../controls.css) and [one value renderer](../controls.js). Size and state belong to each use. The [approved reference](approved-device.png) fixes the desktop panel at 812 × 678 px inside the 998 × 792 px canvas at (0, 68) in the 1350 × 900 capture. Match the selected K1 state separately from Play.
 
 ## Top panel [DEVICE-HW-CONTROLS]
 

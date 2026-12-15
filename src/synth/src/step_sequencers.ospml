@@ -20,7 +20,7 @@ module StepSequencers
     *)
     export initial () = { value = 0.0, frames = 0, started = false }
 
-    validSteps steps = length steps >= 1 && length steps <= 64 && foldList (steps, true, \(ok, v) => ok && Ranges::within (v, 0.0, 1.0))
+    validSteps steps = Ranges::lengthWithin (steps, 1, 64) && foldList (steps, true, \(ok, v) => ok && Ranges::within (v, 0.0, 1.0))
 
     valid s = validSteps s.steps && Ranges::audioRate s.sampleRate && Ranges::within (s.tempo, 20.0, 400.0) && s.division >= 0 && s.division < length (LfoShapes::noteValues ()) && Ranges::within (s.glide, 0.0, 5.0) && Ranges::within (s.origin, 0.0, 86400.0)
 
@@ -47,10 +47,10 @@ module StepSequencers
             true => coeff * acc.held.value + (1.0 - coeff) * target
         { held = { value = nextValue, frames = satAdd acc.held.frames 1, started = true }, control = listPrepend acc.control nextValue }
 
+    // @bound count in 0..9223372036854775807
     renderBlock (count, held, s, note) =
         coeff = DynamicsMath::coefficient (s.glide, s.sampleRate)
-        done = foldList (toList (range (0, count)), { held = held, control = [] }, \(acc, _) => stepOne (acc, s, note, coeff))
-        { control = listReverse done.control, next = done.held }
+        Channels::controlBlock (count, held, \(acc, _) => stepOne (acc, s, note, coeff))
 
     (** Render `count` control samples from `held`, returning `{ control, next }` with the carried state
         for the next block [DAW-MODULATORS].
@@ -67,6 +67,7 @@ module StepSequencers
     Success([0.25, 0.25])
     ```
     *)
+    // @bound count in 0..9223372036854775807
     export block (count, held, s) = match count >= 0 && valid s && validHeld held
         false => Error(message = InvalidConfiguration(detail = why))
         true => Outcomes::carried (Outcomes::chosen (toFloat s.division, LfoShapes::noteValues (), why), \note => Success(value = renderBlock (count, held, s, note)))
@@ -85,4 +86,5 @@ module StepSequencers
     Success([0.9, 0.9])
     ```
     *)
+    // @bound count in 0..9223372036854775807
     export run (count, s) = Outcomes::carried (block (count, initial (), s), \done => Success(value = done.control))

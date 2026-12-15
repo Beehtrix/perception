@@ -36,6 +36,7 @@ module DeEssers
     Success(2)
     ```
     *)
+    // @bound channelCount in 0..9223372036854775807
     export initial (channelCount, c: DeEsserConfig) = match channelCount >= 1 && validConfig c
         false => Error(message = InvalidConfiguration(detail = cfgWhy))
         true =>
@@ -47,8 +48,8 @@ module DeEssers
     combineSide (dry, lo, hi, gains, c: DeEsserConfig) = match c.listen
         true => hi
         false => match c.mode
-            SplitBandDeEss => mapList (toList (range (0, length dry)), \i => (listGet lo i ?: 0.0) + (listGet hi i ?: 0.0) * (listGet gains i ?: 1.0))
-            WidebandDeEss => mapList (toList (range (0, length dry)), \i => (listGet dry i ?: 0.0) * (listGet gains i ?: 1.0))
+            SplitBandDeEss => Channels::summed (lo, Channels::gained (hi, gains))
+            WidebandDeEss => Channels::gained (dry, gains)
 
     (** Stream one multichannel block through `DeEssers`, returning `{ channels, gains, next }`
         bit-identical across arbitrary block splits [DAW-DYNAMICS].

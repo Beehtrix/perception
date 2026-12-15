@@ -10,9 +10,16 @@ nextParameters = "Next parameters"
 previousParameters = "Previous parameters"
 sendLevel = "Send level (%)"
 
-// Select through the visible inspector before exercising a module-specific action.
+// Choose a module by a press near the top of its card before exercising a module-specific action.
 inspectorSelected (session, identity) =
-    next = Drive::choose (session, "Module", "${identity}")
+    n = match synth::Graphs::node ((Drive::holding session).graph, identity)
+        synth::Invalid _ => ""
+        synth::Valid found => synth::EditorView::componentName (Drive::holding session, found)
+    canvas = ui::Pick::either (length (sceneAccess (session, synth::PatchSurface)) > 0, synth::PatchSurface, synth::Surface)
+    card = Semantics::element (sceneAccess (session, canvas), "Canvas ${n}")
+    x = card.accessLeft + 20.0
+    y = card.accessTop + 12.0
+    next = sceneEvent (sceneEvent (session, canvas, ui::Hosting::pointer, x, y, true, false), canvas, ui::Hosting::pointer, x, y, false, false)
     selectedIs (next, identity)
     next
 
@@ -33,6 +40,23 @@ unlettered (d, text) = expect (Views::letters (d.drivenSeen, text), false)
 // Whether the driven editor letters each of `labels`.
 lettersOf (d, labels) = mapList (labels, \label => Drive::letters (d, label))
 
+// [DAW-INSPECTOR] Whether the docked panel's dials letter each of `labels`: only the scenes bound to `Controls`, so the
+// Filter card's own "Cutoff" caption on the canvas ([STUDIO-SKIN-VECTOR]) never stands in for the panel's dial.
+panelLetters (d, labels) =
+    sketches = (ui::Surfaces::seen (d.drivenSurface, d.drivenProgram)).walkSketches
+    panel = filterList (daw::ArrangeMath::indices sketches, \index => boundTo (d, listGet d.drivenSeen.renderedScenes index ?: -1, synth::Controls))
+    shapes = ui::Lists::flatten (mapList (panel, \index => sketchShapes (sketches, index)))
+    mapList (labels, \label => ui::Lists::any (shapes, \shape => lettersAre (shape, label)))
+
+sketchShapes (sketches, index) = match listGet sketches index
+    Success s => s.sketchedAs.sketchShapes
+    Error _ => []
+
+lettersAre (shape, label) = match shape
+    ui::Lettering words _ _ _ _ _ _ _ => words == label
+    ui::Glyphs words _ _ _ _ _ => words == label
+    _ => false
+
 // The driven editor shows its component palette.
 paletteOpen (d) = heldIs (d, \held => held.paletteShown, true)
 
@@ -50,12 +74,14 @@ nodesAndCables (d, nodes, cables) =
 // [STUDIO-ROUTING-EDITOR] One selected module, compact controls, unchanged graph actions.
 inspectorJourney () =
     filter = chained (openedEditor ["--empty"], ["sine", "filter"])
-    viewShows (filter, "Module", true)
-    expect (lettersOf (filter, ["Cutoff", "Frequency"]), [true, false])
+    viewShows (filter, "Filter 1", true)
+    expect (panelLetters (filter, ["Cutoff", "Frequency"]), [true, false])
+    expect (lettersOf (filter, ["Cutoff"]), [true])
     viewShows (filter, "Select 1", false)
-    selected = Drive::choose (filter, "Module", "0")
+    selected = inspectorSelected (filter, 0)
     selectedIs (selected, 0)
-    expect (lettersOf (selected, ["Frequency", "Cutoff"]), [true, false])
+    expect (panelLetters (selected, ["Frequency", "Cutoff"]), [true, false])
+    expect (lettersOf (selected, ["Cutoff"]), [true])
     panelDialJourney selected
     viewShows (selected, "Connections", false)
     sourced = studioTap (spacedFilter selected, canvasOutput00)
@@ -74,13 +100,13 @@ zeroStereoResponse () = "4F535631020000000200000000000000" + join (mapList (toLi
 studioIntegratedJourney () =
     opened = editorLaunched []
     nodesAndCables (opened, 5, 4)
-    forEachList (["Filter Cutoff", "Master Level", "Modules", "Undo", "Redo", "Timeline", "Track patch", "Bus routing"], \label => offeredIn (opened, label, true))
+    forEachList (["Filter Cutoff", "Gain Level", "Modules", "Undo", "Redo", "Timeline", "Track patch", "Bus routing"], \label => offeredIn (opened, label, true))
     forEachList (["Patch controls", "Save project"], \label => offeredIn (opened, label, false))
     changed = studioTap (opened, "Filter Cutoff")
     parameterAt ((Drive::holding changed).graph, 1, 0, \p => near (p.initial, synth::CanvasGeometry::cutoffFrequency 0.5))
     cablesOf (changed, 4)
     // A quarter of the way along the slider, so the level lands at 0.25.
-    level = controlPoint (changed, "Master Level", 0.25)
+    level = controlPoint (changed, "Gain Level", 0.25)
     quieter = clickAt (changed, level.pointX, level.pointY)
     parameterAt ((Drive::holding quieter).graph, 2, 0, \p => near (p.initial, 0.25))
     library = studioTap (quieter, "Modules")
@@ -321,7 +347,7 @@ dialAccess (d, index) = match listGet d.drivenSeen.renderedScenes index
 
 // The Patch Controls dial of the parameter `label`, as the host sees it.
 dialOf (d, label) =
-    scenes = synth::EditorView::indices d.drivenSeen.renderedScenes
+    scenes = daw::ArrangeMath::indices d.drivenSeen.renderedScenes
     accessible = ui::Lists::flatten (mapList (scenes, \index => dialAccess (d, index)))
     listGet (filterList (accessible, \a => endsWith a.accessLabel " ${label}")) 0
 
@@ -477,7 +503,7 @@ pageHeadingsJourney () =
     routing = studioTap (timelinePage, "Bus routing")
     namedPage (routing, "Bus routing")
     patch = studioTap (routing, "Track patch")
-    selected = Drive::choose (Drive::press (patch, patchControls), addComponent, "stereo-output")
+    selected = component (Drive::press (patch, patchControls), "stereo-output")
     unlettered (selected, "Parameters")
     viewShows (selected, "Parameters", false)
     hidden = Drive::press (selected, patchControls)

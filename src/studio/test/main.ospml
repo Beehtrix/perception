@@ -18,21 +18,25 @@ hosted work =
     ui::Views::quiet work
 
 // The test `name`: its journey driven through the host inside the runtime's guard.
-hostedTest (name, journey) = test (name, \() => Runtime::guarded (\() => hosted journey))
+hostedTest (name, journey) = test (name, \() => Runtime::checked (\() => hosted journey))
 
 // The test `name`: its journey inside the runtime's guard.
-journeyTest (name, journey) = test (name, \() => Runtime::guarded journey)
+journeyTest (name, journey) = test (name, \() => Runtime::checked journey)
 
 // The window paints Perception Studio's own background around the canvas, never the host's black.
 windowBackground () = match ui::Themes::named (App::theme "perception", "background")
     Success token => expect (token.tokenDark, "#100D21")
     Error _ => expect ("no background token", "#100D21")
 
-test ("a patch opened in its own window keeps its inspector in that window however the song window is sized, on Perception Studio's own background", \() => Runtime::guarded (\() =>
+test ("a patch opened in its own window keeps its inspector in that window however the song window is sized, on Perception Studio's own background", \() => Runtime::checked (\() =>
     windowBackground ()
     hosted detachedRoomJourney))
 
 hostedTest ("a module chosen on the main window's Patch page shows its properties in the docked panel, never on the canvas", mainPanelJourney)
+
+hostedTest ("every module can be added by pressing what a track's patch window draws", addModuleJourney)
+
+hostedTest ("the patch canvas zooms, fits and pans with its visible controls and never edits the patch", canvasZoomJourney)
 
 hostedTest ("View → Patch Controls toggles the patch panel: it puts away a docked panel and shows a hidden one", patchControlsTogglesPanelJourney)
 
@@ -178,7 +182,7 @@ cabled (source, outlet, destination, inlet) = daw::PatchCable(source = source, o
 freshTrack (name, instrument) = daw::Track(name = name, instrument = instrument, gain = 1.0, pan = 0.0, bus = "", sends = [], positions = [], notes = [])
 
 // A track holding `nodes` and `cables` as its patch, from an attack of 10 ms to a release of `release`.
-patchTrack (name, nodes, cables, release) = freshTrack (name, daw::PatchInstrument(routing = daw::Routing(modulations = [], nodes = nodes, cables = cables, attack = 0.01, release = release)))
+patchTrack (name, nodes, cables, release) = freshTrack (name, daw::PatchInstrument(routing = daw::Routing(controls = [], modulations = [], nodes = nodes, cables = cables, attack = 0.01, release = release)))
 
 // A track whose patch is the chain `nodes`, each cabled into the next, from an attack of 10 ms to `release`.
 chainTrack (name, nodes, release) = patchTrack (name, nodes, serial (length nodes), release)
@@ -452,6 +456,9 @@ scored track = track(notes = [struck (60, 0.0, 1.0, 0.5), struck (64, 4.0, 2.5, 
 
 song () = timeline [scored (bellTrack ()), scored (keysTrack ()), pluckTrack ()]
 
+// The test song saves to `path` without fault.
+songSaved path = succeeds (daw::Projects::saved (song (), path), \_ => expect (true, true))
+
 trackAt (arrangement, index, check) = reads (listGet arrangement.tracks index, check)
 
 starts voice = mapList (voice.notes, \note => note.start)
@@ -559,7 +566,7 @@ projectJourney () =
 
 timingJourney () =
     path = "${outputFolder ()}/timing.json"
-    succeeds (daw::Projects::saved (song (), path), \_ => expect (true, true))
+    songSaved path
     session = editorLaunched ["--song", path]
     overviewScrubs session
     editing = studioTap (session, "Edit BPM")
@@ -1075,7 +1082,7 @@ headerLabels (editor, labels, count) = forEachList (labels, \label => countOf ((
 headerAction (editor, index, action) = expect (synth::Header::songAction (editor, index), action)
 
 // [DAW-TRANSPORT-STOP-IDLE]
-songStopAt editor = synth::EditorView::areaAt (synth::Header::songAreas editor, 1390.0 + synth::Header::shift editor, 100.0)
+songStopAt editor = synth::EditorView::areaAt (synth::Header::songAreas editor, synth::SongLayout::width editor - 50.0, 100.0)
 
 stopJourney ready =
     idle = ready(playStart = 4, selectedNote = 1)
@@ -1348,7 +1355,7 @@ journeyTest ("Silt Relay opens its wired synth families and sounds its granular 
 
 journeyTest ("every synthesis family plays a real, finite, repeatable note through the song renderer, pitched ones in tune", familiesJourney)
 
-test ("a module dragged by its title follows the pointer at three viewport shapes and every move reuses each card and the scenery already drawn", \() => Runtime::guarded (\() => hosted cardDragJourney))
+test ("a module dragged by its title follows the pointer at three viewport shapes and every move reuses each card and the scenery already drawn", \() => Runtime::checked (\() => hosted cardDragJourney))
 
 journeyTest ("[DAW-MODULATORS] an ADSR envelope in a track patch rises, falls to its sustain, releases at its MIDI gate and is silent after, at three settings, the same each time", envelopeNoteJourney)
 journeyTest ("[DAW-MODULATORS] [STUDIO-ROUTING-MODULATION] an LFO moving a gain dial sets the note's level at its crest and trough for three depths, saves and reopens with the song, and older songs open unmodulated", tremoloJourney)
@@ -1380,7 +1387,7 @@ journeyTest ("a MIDI note source in a track patch is heard in Master from its no
 journeyTest ("the codex sub patch without its Mixer→Gain cable plays silent among audible tracks, and reconnected it is heard", codexSubJourney)
 
 // [DAW-PROJECT-MODEL] Every shipped score must open through the production project reader.
-test ("every example song opens with playable tracks", \() => Runtime::guarded (\() =>
+test ("every example song opens with playable tracks", \() => Runtime::checked (\() =>
     succeeds (listDir (signalflow::App::fromRepository "src/studio/tracks"), \entries =>
         scores = filterList (entries, \path => endsWith path ".json")
         expect (ui::Lists::any (scores, \path => endsWith path "/codex-version2.json"), true)
@@ -1393,13 +1400,13 @@ trackEdits (song, i) = [daw::Projects::mixed (song, i, 0.0, -1.0), daw::Projects
 
 busEdits song = mapList (song.buses, \bus => daw::Projects::busGain (song, bus.name, 2.5))
 
-editsOf song = listConcat (listConcat (ui::Lists::flatten (mapList (toList (range (0, length song.tracks)), \i => trackEdits (song, i)))) (busEdits song)) [Success(value = song), daw::Projects::grouped (song, 0, "Round Trip")]
+editsOf song = listConcat (listConcat (ui::Lists::flatten (mapList (daw::ArrangeMath::indices song.tracks, \i => trackEdits (song, i)))) (busEdits song)) [Success(value = song), daw::Projects::grouped (song, 0, "Round Trip")]
 
 savesBack outcome = match outcome
     Error _ => expect (true, true)
     Success edited => succeeds (synth::Outcomes::carried (daw::SongFiles::encode edited, daw::SongFiles::decode), \again => alike (again, edited))
 
-test ("every example song and every committed edit of it saves to text that reopens to the same song", \() => Runtime::guarded (\() =>
+test ("every example song and every committed edit of it saves to text that reopens to the same song", \() => Runtime::checked (\() =>
     succeeds (listDir (signalflow::App::fromRepository "src/studio/tracks"), \entries =>
         forEachList (filterList (entries, \path => endsWith path ".json"), \path => succeeds (readFile path, \source =>
             decoded (source, \song => forEachList (editsOf song, savesBack)))))))
@@ -1429,7 +1436,7 @@ hostedTest ("Send level edits and cancellation reach a held note while the proje
 
 journeyTest ("two note makers share a song's distinct notes once, keep them for the next pass and sweep an edited instrument's folder", makerJourney)
 
-test ("the note cache's content address is the FIPS 180-4 SHA-256 of the key", \() => Runtime::guarded digestJourney)
+test ("the note cache's content address is the FIPS 180-4 SHA-256 of the key", \() => Runtime::checked digestJourney)
 journeyTest ("an OSC in module plays every pitch, velocity, control and silence under its prefix, and each malformed message is refused with its reason [DAW-OSC-MODULE] [DAW-OSC-CHECK]", \() =>
     oscPlayedJourney ()
     oscRefusalJourney ())
@@ -1437,3 +1444,6 @@ journeyTest ("OSC messages reach every module on their longest prefix in any ord
     oscDeliveryJourney ()
     oscDatagramJourney ())
 journeyTest ("OSC project addresses set every track's gain, pan and send and a bus gain as checked edits, in turn, and refuse each bad address or value with its reason [DAW-OSC-ADDRESS] [DAW-OSC-CHECK]", oscEditJourney)
+hostedTest ("a patch is played as an instrument: every kind of module's controls from the screen, MIDI and OSC, with the toggle changing nothing [STUDIO-INSTRUMENT-MODES] [STUDIO-INSTRUMENT-PLAY] [STUDIO-INSTRUMENT-DEFAULT] [STUDIO-INSTRUMENT-REMOTE]", instrumentModeJourney)
+test ("Timeline, Mix, Header and Patch fill every window size at 1:1 fixed scale with working hits [DAW-LAYOUT-FIXED-SCALE]", \() => Runtime::checked (\() => hosted responsiveFillJourney))
+journeyTest ("a module is found by words, tags, group and order across built-in modules and plug-ins [STUDIO-MODULE-BROWSER]", moduleBrowserJourney)

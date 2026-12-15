@@ -8,7 +8,6 @@ modularScan2 = "perception-modular:scan:2"
 stereoOutputText = "stereo-output"
 modulateDelay = "Modulate Delay"
 starterChain = ["sine", "gain", "output"]
-addComponent = "Add component"
 canvasInput10 = "Canvas input 1:0"
 
 // The folder every suite output goes under: the repository's `target/daw-tests`, whichever folder the suite runs from.
@@ -29,7 +28,7 @@ beatNote beats = struck (60, 0.0, beats, 1.0)
 // [STUDIO-ROUTING-EDITOR] The same real host event path used by the modular surface.
 editorUiJourney () =
     opened = openedEditor ["--empty"]
-    showsIn (opened, addComponent, true)
+    showsIn (opened, "Modules", true)
     output = chained (opened, starterChain)
     drawn = ui::Surfaces::seen (output.drivenSurface, output.drivenProgram)
     forEachList (drawn.walkSketches, \sketch => forEachList (sketch.sketchedAs.sketchShapes, \shape =>
@@ -313,10 +312,20 @@ hostedModulationJourney graph =
 clickAt (driven, x, y) = Drive::pointer (Drive::pointer (driven, x, y, true), x, y, false)
 
 // The Perception Studio editor, freshly launched on macOS with these arguments.
-editorLaunched args = Drive::launched (idleEditor (), "macos", args)
+editorLaunched args = lifeSize (Drive::launched (idleEditor (), "macos", args))
 
 // The Perception Studio editor launched on macOS with these arguments, from `home`.
-editorLaunchedIn (args, home) = Drive::launchedAt (idleEditor (), "macos", args, home)
+editorLaunchedIn (args, home) = lifeSize (Drive::launchedAt (idleEditor (), "macos", args, home))
+
+// The patch canvas opens at four fifths of life size; its zoom reading puts it at 100%, where a canvas unit is one point.
+lifeSize d = match uitest::Semantics::offered (d.drivenSeen.renderedAccess, "Zoom level 80%")
+    true => fromOrigin (studioTap (d, "Zoom level 80%"))
+    false => d
+
+// The view carried back to the canvas's first corner with the arrow keys.
+fromOrigin d = match (Drive::holding d).panX > 0.0 || (Drive::holding d).panY > 0.0
+    true => fromOrigin (Drive::key (Drive::key (d, "left", true), "up", true))
+    false => d
 
 // The editor idle, before any launch.
 idleEditor () = Drive::idle (synth::EditorApp::program (), synth::EditorState::initial ())
@@ -324,8 +333,19 @@ idleEditor () = Drive::idle (synth::EditorApp::program (), synth::EditorState::i
 // The editor's canvas, opened by its menu button.
 openedEditor args = Drive::press (editorLaunched args, patchControls)
 
-// One palette component of this `kind` added through the real menu.
-component (driven, kind) = Drive::choose (driven, addComponent, kind)
+// One component of this `kind` added by pressing it in the canvas's own library.
+component (driven, kind) = libraryAdded (driven, synth::EditorState::title kind)
+
+libraryAdded (driven, title) =
+    open = match (Drive::holding driven).paletteShown
+        true => driven
+        false => studioTap (driven, "Modules")
+    studioTap (libraryPaged (open, "Add ${title}"), "Add ${title}")
+
+// The open library turned on until it lists `label`, or to its last page.
+libraryPaged (d, label) = match !(uitest::Semantics::offered (d.drivenSeen.renderedAccess, label)) && uitest::Semantics::offered (d.drivenSeen.renderedAccess, "Next modules")
+    true => libraryPaged (studioTap (d, "Next modules"), label)
+    false => d
 
 // The palette's `kinds` added in order, each to the component before it.
 chained (driven, kinds) = foldList (kinds, driven, component)
@@ -396,7 +416,7 @@ choseAt (driven, identity, label, value) =
 unchosenAt (driven, identity, label, value) = sameGraph (choseAt (driven, identity, label, value), driven)
 
 // One more scanned ADelay added through the real menu.
-vstAdded driven = Drive::choose (driven, addComponent, "vst:0CDBB66985D548A9BFD8371909D24BB3")
+vstAdded driven = libraryAdded (driven, "ADelay")
 
 // A parameter of the editor state edited through the typed boundary.
 edited (editor, identity, key, value) = synth::EditorState::typed (editor, synth::EditParameter(identity = identity, key = key), value)
@@ -720,12 +740,18 @@ sceneEvent (d, wanted, kind, x, y, down, shift) = match sceneBound (d, wanted)
 // The host measuring the region drawn by the `wanted` scene at `width` by `height` scene units.
 regionViewed (d, wanted, width, height) = sceneEvent (d, wanted, ui::Hosting::viewed, width, height, false, false)
 
-// The patch's room as each window holds it: the patch window's spare width and height, and how far right the song page starts in the main window.
-patchRoom (d, spareWidth, spareHeight, songShift) =
+// The patch's room as each window holds it: the patch window's spare width and height, and the room the main window's song page fills ([DAW-LAYOUT-FIXED-SCALE]).
+patchRoom (d, spareWidth, spareHeight, songWide, songHigh) =
     editor = Drive::holding d
     expect ([ui::Machines::number (editor.skin, "spareWidth"), ui::Machines::number (editor.skin, "spareHeight")], [spareWidth, spareHeight])
     expect (synth::EditorView::rightX (editor, 1234.0), 1234.0 + spareWidth)
-    expect (synth::Header::shift editor, songShift)
+    expect ([synth::SongLayout::width editor - 1440.0, synth::SongLayout::height editor - 940.0], [songWide, songHigh])
+    play = filterList (synth::Header::songAreas editor, \a => a.accessLabel == "Play")
+    expect (mapList (play, \a => [a.accessLeft, a.accessTop, a.accessWidth]), [[1323.5 + songWide, 80.0, 46.5]])
+    strip = synth::SongLayout::strip editor
+    expect ([strip.routeRight, strip.footerY + 9.0], [1416.0 + songWide, 918.0 + songHigh])
+    lanes = synth::SongLayout::timeline editor
+    expect ([198.0, lanes.lanesRight], [198.0, 1092.0 + songWide])
 
 // [DAW-PAGES-PATCH-WINDOW] A track's patch opened in its own window is all canvas and keeps that window's room: the
 // main window growing or shrinking around the song page never moves the patch's module inspector off the patch
@@ -742,15 +768,16 @@ detachedRoomJourney () =
         songScene = sceneBound (opened, synth::Surface) ?: -1
         expect (patchScene >= 0 && songScene >= 0 && patchScene != songScene, true)
         allCanvas opened
+        imageFree opened
         // Each resize: the window it measures, its width and height, then the room it leaves.
         scenes = [synth::PatchSurface, synth::Surface, synth::PatchSurface, synth::Surface, synth::Surface, synth::PatchSurface]
         rooms = [
-        [1536.0, 1008.0, 0.0, 180.0, 0.0],
-        [2600.0, 940.0, 0.0, 180.0, 580.0],
-        [1836.0, 1258.0, 300.0, 430.0, 580.0],
-        [1440.0, 940.0, 300.0, 430.0, 0.0],
-        [3000.0, 2000.0, 300.0, 430.0, 0.0],
-        [1536.0, 828.0, 0.0, 0.0, 0.0]
+        [1536.0, 1008.0, 0.0, 180.0, 0.0, 0.0],
+        [2600.0, 940.0, 0.0, 180.0, 1160.0, 0.0],
+        [1836.0, 1258.0, 300.0, 430.0, 1160.0, 0.0],
+        [1440.0, 940.0, 300.0, 430.0, 0.0, 0.0],
+        [3000.0, 2000.0, 300.0, 430.0, 1560.0, 1060.0],
+        [1536.0, 828.0, 0.0, 0.0, 1560.0, 1060.0]
         ]
         expect (length scenes, length rooms)
         panelShowsChosen (foldList (toList (range (0, length rooms)), opened, \(d, i) => resized (d, listGet scenes i ?: synth::Surface, listGet rooms i ?: []))))
@@ -778,7 +805,7 @@ allCanvas d =
     held = Drive::holding d
     labels = mapList (sceneAccess (d, synth::PatchSurface), \a => a.accessLabel)
     filled labels
-    forEachList (patchHeader, \label => expect (listContains labels label, false))
+    forEachList (patchHeader, \label => expect (listContains labels label, label == "Modules"))
     marks = headerMarks ()
     noneHit (held, marks)
     countOf (filterList (synth::StudioArt::background held, headerScenery), 0)
@@ -797,7 +824,10 @@ hitAt (editor, at) = synth::EditorView::toolbarAt (editor, listGet at 0 ?: 0.0, 
 // Every point in `points` misses the header.
 noneHit (editor, points) = forEachList (points, \at => expect (hitAt (editor, at), -1))
 
-headerGone editor = noneHit (editor, headerGrid ())
+// In the patch window only Add module, at the canvas's own corner, answers there.
+headerGone editor =
+    corner = \at => (listGet at 0 ?: 0.0) >= 16.0 && (listGet at 0 ?: 0.0) <= 150.0 && (listGet at 1 ?: 0.0) >= 14.0 && (listGet at 1 ?: 0.0) <= 52.0
+    forEachList (headerGrid (), \at => expect (hitAt (editor, at), ui::Pick::either (corner at, 0, -1)))
 
 // The same grid with the window closed lands on every header control, each a toolbar action.
 headerHits editor =
@@ -809,7 +839,7 @@ headerHits editor =
 resized (d, wanted, room) =
     at = \index => listGet room index ?: -1.0
     viewed = regionViewed (d, wanted, at 0, at 1)
-    patchRoom (viewed, at 2, at 3, at 4)
+    patchRoom (viewed, at 2, at 3, at 4, at 5)
     viewed
 
 // The access tree of the scene the host sketched at `index`, or none when it drew nothing.
@@ -818,7 +848,7 @@ walkAccess (d, index) = match listGet (ui::Surfaces::seen (d.drivenSurface, d.dr
     Success drawing => drawing.sketchedAs.sketchAccess
 
 // The access tree of the scene bound to `wanted`, in that scene's units.
-sceneAccess (d, wanted) = match listGet (filterList (synth::EditorView::indices d.drivenSeen.renderedScenes, \index => boundTo (d, listGet d.drivenSeen.renderedScenes index ?: -1, wanted))) 0
+sceneAccess (d, wanted) = match listGet (filterList (daw::ArrangeMath::indices d.drivenSeen.renderedScenes, \index => boundTo (d, listGet d.drivenSeen.renderedScenes index ?: -1, wanted))) 0
     Error _ => []
     Success index => walkAccess (d, index)
 
@@ -878,21 +908,21 @@ closedPanel d =
 // [DAW-INSPECTOR] [DAW-MENU] View → Patch Controls toggles the patch panel: with a module chosen the panel is
 // docked, so Patch Controls puts it away and lets go of the module; pressed again it shows the panel and its
 // controls back.
-// Pressing Patch Controls toggles the docked panel: `shown` is whether addComponent is visible after.
+// Pressing Patch Controls toggles the docked panel: `shown` is whether its Close button is visible after.
 toggledPanel (driven, shown) =
     pressed = Drive::press (driven, patchControls)
-    viewShows (pressed, addComponent, shown)
+    viewShows (pressed, "Close", shown)
     pressed
 
-// Add component picker; the panel's Close puts it away. The self-test every host plays relies on this.
+// The panel's Close puts it away. The self-test every host plays relies on this.
 patchControlsTogglesPanelJourney () =
     built = patched starterChain
     expect ((Drive::holding built).selected >= 0, true)
-    viewShows (built, addComponent, true)
+    viewShows (built, "Close", true)
     hidden = toggledPanel (built, false)
     selectedIs (hidden, -1)
     shown = toggledPanel (hidden, true)
-    viewShows (closedPanel shown, addComponent, false)
+    viewShows (closedPanel shown, "Close", false)
 
 // [STUDIO-ROUTING-MIDI] [DAW-GRAPH-OUTPUT] A MIDI note source in a track patch is heard through song playback in
 // Master from its note's exact start frame: silent before it, sounding within its gate, silent once the gate and

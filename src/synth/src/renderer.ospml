@@ -5,11 +5,13 @@ namespace synth
 module Renderer
     mono port = port.rate == Audio && port.channels == 1 && port.unit == Amplitude
 
-    validPorts n = length (filterList (listConcat n.inputs n.outputs, \port => mono port || (n.processor == Oscillator && port.rate == Events && port.unit == Notes && port.channels == 1) || (ClipLayouts::control port && ClipLayouts::optional (n, port)) || modulator (n, port))) == length n.inputs + length n.outputs
+    validPorts n = Seek::count (listConcat n.inputs n.outputs, \port => mono port || (n.processor == Oscillator && port.rate == Events && port.unit == Notes && port.channels == 1) || (ClipLayouts::control port && ClipLayouts::optional (n, port)) || modulator (n, port)) == length n.inputs + length n.outputs
 
     // [DAW-MODULATORS] An LFO's control outlet drives cables and modulations.
     modulator (n, port) = n.processor == Lfo && port.rate == Control && port.channels == 1
 
+    // @bound ins in 0..9223372036854775807
+    // @bound outs in 0..9223372036854775807
     ports (n, ins, outs) = length n.inputs == ins && length n.outputs == outs
 
     layout n = match n.processor
@@ -31,7 +33,7 @@ module Renderer
         Valid n => n.processor == Oscillator
         Invalid _ => true
 
-    supported plan = SpectralKernels::affordable plan.graph && length (filterList (plan.graph.cables, \c => midiCable (plan.graph, c))) == 0 && length (filterList (plan.graph.nodes, validNode)) == length plan.graph.nodes && length (outputs plan.graph) == 1 && length (filterList (plan.graph.nodes, \n => ClipLayouts::connected (plan.graph, n))) == length plan.graph.nodes && foldList (plan.graph.nodes, 0, \(total, n) => satAdd total (delaySize n)) <= 1920000
+    supported plan = SpectralKernels::affordable plan.graph && Seek::count (plan.graph.cables, \c => midiCable (plan.graph, c)) == 0 && Seek::count (plan.graph.nodes, \item => validNode item) == length plan.graph.nodes && length (outputs plan.graph) == 1 && Seek::count (plan.graph.nodes, \n => ClipLayouts::connected (plan.graph, n)) == length plan.graph.nodes && foldList (plan.graph.nodes, 0, \(total, n) => satAdd total (delaySize n)) <= 1920000
 
     (** Validate a graph for the renderer, reporting `failure` when `Graphs.prepare` rejects it.
     # Examples
@@ -95,6 +97,8 @@ module Renderer
         Error _ => Error(message = Outcomes::indexOutOfBounds)
         Success c => RenderInputs::checkedSamples (c.clipSamples, count)
 
+    // @bound idx in 0..9223372036854775807
+    // @bound count in 0..8192
     collectClips (clips, ids, idx, count, acc) = match listGet ids idx
         Error _ => Success(value = acc)
         Success id => Outcomes::carried (clipSamples (clips, id, count), \xs => collectClips (clips, ids, satAdd idx 1, count, listAppend acc xs))
@@ -103,6 +107,7 @@ module Renderer
         Success c => c.clipSamples
         Error _ => []
 
+    // @bound i in 0..9223372036854775807
     meterOf (id, xs, i, n, peak, energy) = match i >= n
         true => Meter(identity = id, peak = peak, energy = energy, count = n)
         false =>
@@ -133,6 +138,7 @@ module Renderer
     Success(4)
     ```
     *)
+    // @bound count in 0..8192
     export taps (plan, rate, snapshot, audio, count, ids) = match validBlock (rate, audio, count) && supported plan
         false => Error(message = invalidBlock)
         true => Outcomes::carried (GraphClips::renderSnapshot (plan, rate, snapshot, audio.states, audio.position, count), \ran =>
@@ -231,6 +237,7 @@ module Renderer
     Error(InvalidConfiguration { detail: "Invalid automation block, ordering or event capacity." })
     ```
     *)
+    // @bound count in 0..8192
     export automated (plan, rate, snapshot, rendered, count, events) = match validBlock (rate, rendered, count) && supported plan && length events <= 1024 && ordered (events, rendered.position, satAdd rendered.position count)
         false => Error(message = InvalidConfiguration(detail = "Invalid automation block, ordering or event capacity."))
         true =>

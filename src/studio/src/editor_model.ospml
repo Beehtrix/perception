@@ -160,6 +160,10 @@ type PatchPan =
     PanHeld
         lastX : float
         lastY : float
+    ScrollHeld
+        vertical : bool
+        fromPan : float
+        fromAt : float
 
 type Editor G M =
     skin : M
@@ -168,14 +172,17 @@ type Editor G M =
     future : List<GraphSnapshot<G>>
     gesture : List<GraphSnapshot<G>>
     paletteShown : bool
+    instrumentShown : bool
     detailsShown : bool
     paletteDrag : string
+    paletteTop : int
     note : int
     armedNote : int
     positions : List<daw::NodePosition>
     flowPositions : List<daw::NodePosition>
     panX : float
     panY : float
+    canvasZoom : float
     panning : PatchPan
     dragging : int
     grabX : float
@@ -278,6 +285,8 @@ type EditorAction =
     Surface
     ShowModules
     ShowDetails
+    ShowInstrument
+        shown : bool
     PluginPath
     LoadSample
     BuiltinSample
@@ -306,6 +315,8 @@ type EditorAction =
     ScrollLanes
         top : int
     ZoomLanes
+        factor : float
+    ZoomCanvas
         factor : float
     ChooseOutput
         index : int

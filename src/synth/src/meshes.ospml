@@ -49,11 +49,15 @@ module Meshes
 
     rights row = listAppend (Sequences::drop (row, 1)) 0.0
 
+    // @bound x in 0..9223372036854775807
+    // @bound y in 0..9223372036854775807
     excitation (config, x, y, input) = match x == config.exciteX && y == config.exciteY
         true => input
         false => 0.0
 
     // Direct recursion: a generic combine over record pairs with a captured float miscompiles today.
+    // @bound x in 0..9223372036854775807
+    // @bound y in 0..9223372036854775807
     advanced (config, rows, olds, laplacians, loss, x, y, input, done) = match rows
         [] => done
         [u, ...us] => match olds
@@ -64,6 +68,7 @@ module Meshes
 
     // The excitation sum otherwise leaves `y`/`input` ambiguous to inference.
     rowStep : (MeshConfig, List<float>, List<float>, List<float>, List<float>, int, float) -> List<float>
+    // @bound y in 0..9223372036854775807
     rowStep (config, above, row, below, previous, y, input) =
         loss = PhysicalMath::meshLoss (config.decay, config.sampleRate)
         sides = Sequences::combined (lefts row, rights row, \(l, r) => l + r)
@@ -72,6 +77,7 @@ module Meshes
         laplacian = Sequences::combined (neighbours, row, \(n, u) => n - 4.0 * u)
         advanced (config, row, previous, laplacian, loss, 0, y, input, [])
 
+    // @bound y in 0..9223372036854775807
     stepped (config, rows, previous, above, y, input, done) = match rows
         [] => done
         [row, ...rest] => match previous
@@ -82,10 +88,10 @@ module Meshes
                     [next, ..._more] => next
                 stepped (config, rest, olds, row, satAdd y 1, input, listAppend done (rowStep (config, above, row, below, old, y, input)))
 
-    picked (config, rows) = foldList (Sequences::mapIndexed (rows, \(y, row) => pickRow (config, y, row)), 0.0, \(sum, value) => sum + value)
+    picked (config, rows) = Sequences::sum (Sequences::mapIndexed (rows, \(y, row) => pickRow (config, y, row)))
 
     pickRow (config, y, row) = match y == config.pickY
-        true => foldList (Sequences::mapIndexed (row, \(x, value) => pickValue (config, x, value)), 0.0, \(sum, value) => sum + value)
+        true => Sequences::sum (Sequences::mapIndexed (row, \(x, value) => pickValue (config, x, value)))
         false => 0.0
 
     pickValue (config, x, value) = match x == config.pickX

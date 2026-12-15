@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# [SYNTH-GUARANTEES] [DAW-OSC-SAFETY] Every `// @bound p in lo..hi` promise in src/synth/src and src/osc/src holds for every call the checker can
+# bound: inside a module an unbounded argument is refused, and a call between modules may not leave the range. The
+# judge is ospreylang's `bounded` discipline, whose interval arithmetic is proved in Lean; it is not in the registry
+# yet, so its files alone are fetched at a pinned tag, like the proof kernel. The promises and the proved calls only
+# ever rise: both floors are in src/proofs/guarantees/floor. Planted bad calls must be refused.
+# The judge and its syntax trees need Osprey 0.42, whichever release builds Perception, so it brings its own.
+# Usage: scripts/proof/guarantees.sh [module.ospml ...]. Modules given: judge those, with no floor.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../.." && pwd)
+tag=v0.42.1
+OSPREY_BIN=$(OSPREY_TAG=$tag "$root/scripts/osprey-compiler.sh")
+kit="$HOME/.cache/perception/bounded/$tag"
+out="$root/target/proof/guarantees"
+if [ ! -f "$kit/.fetched" ]; then
+    mkdir -p "$kit"
+    git -C "$kit" init --quiet
+    git -C "$kit" sparse-checkout set --no-cone /src/osprey/examples/disciplines/bounded/src/
+    git -C "$kit" fetch --quiet --depth 1 --filter=blob:none https://github.com/Nimblesite/osprey.git "refs/tags/$tag"
+    GIT_LFS_SKIP_SMUDGE=1 git -C "$kit" -c advice.detachedHead=false checkout --quiet --force FETCH_HEAD
+    touch "$kit/.fetched"
+fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+checker="$out/checker"
+digest=$(cat "$root"/src/proofs/guarantees/*.ospml "$kit"/src/osprey/examples/disciplines/bounded/src/*.ospml | cat - <("$OSPREY_BIN" --version) | shasum | cut -c1-40)
+# The checker's modules are laid where src/proofs/guarantees/osprey.toml finds them, so an editor resolves them too.
+# Its entry is ours, and its interval judge, which knows literals, bounded names and + - *, learns the saturating builtins.
+if [ ! -d "$out/bounded" ] || [ "$(cat "$checker.digest" 2>/dev/null)" != "$digest" ]; then
+    stock="$kit/src/osprey/examples/disciplines/bounded/src"
+    mkdir -p "$out/bounded"
+    for module in "$stock"/*.ospml; do
+        [ "${module##*/}" = main.ospml ] || cp "$module" "$out/bounded/"
+    done
+    sed 's/^        "Block" => operand (Scopes::kept/        "Call" => Builtins::of (bounds, node)\n&/' "$stock/intervals.ospml" > "$out/bounded/intervals.ospml"
+    grep -q 'Builtins::of' "$out/bounded/intervals.ospml"
+    "$OSPREY_BIN" --check --warnings-as-errors "$root/src/proofs/guarantees"
+    "$OSPREY_BIN" "$root/src/proofs/guarantees" --compile --quiet -o "$checker"
+    echo "$digest" > "$checker.digest"
+fi
+
+# One JSON line per module: its path, its source and the syntax tree the compiler parses from it.
+request() {
+    "$OSPREY_BIN" "$1" --ast-json > "$work/ast.json"
+    jq -cn --arg path "${1#"$root"/}" --rawfile source "$1" --slurpfile ast "$work/ast.json" '{path: $path, source: $source, ast: $ast[0]}'
+}
+
+modules=("$@")
+[ $# -gt 0 ] || modules=("$root"/src/synth/src/*.ospml "$root"/src/osc/src/*.ospml)
+for module in "${modules[@]}"; do request "$module"; done > "$work/modules.jsonl"
+"$checker" < "$work/modules.jsonl" | tee "$work/verdict"
+grep -q '^GUARANTEES .* broken=0$' "$work/verdict" || { echo "guarantees: a promise is broken" >&2; exit 1; }
+[ $# -eq 0 ] || exit 0
+
+figure() { sed -n "s/^GUARANTEES.* $1=\([0-9]*\).*/\1/p" "$work/verdict"; }
+while read -r name floor; do
+    [ "$(figure "$name")" -ge "$floor" ] || { echo "guarantees: $name fell below $floor" >&2; exit 1; }
+done < "$root/src/proofs/guarantees/floor"
+
+# The gate must be able to fail: its verdict on the planted calls is pinned, and undecodable ASTs are refused.
+request "$root/src/proofs/guarantees/planted/planted.ospml" | "$checker" | diff "$root/src/proofs/guarantees/planted/verdict" - || { echo "guarantees: the judge changed its mind on the planted calls" >&2; exit 1; }
+printf '%s\n' '{"path":"bad.ospml","ast":null}' | "$checker" | grep -q 'bounded/parse' || { echo "guarantees: accepted undecodable AST" >&2; exit 1; }

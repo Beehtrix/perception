@@ -30,6 +30,7 @@ module DrumSynths
         y = AnalogSumming::saturate (body + clickTerm, c.drive)
         { phase = Waves::wrap (acc.phase + floatDiv (freq, c.sampleRate)), out = listPrepend acc.out y }
 
+    // @bound frames in 0..9223372036854775807
     renderDrum (valid, why, frames, init, step) = match valid
         false => Error(message = InvalidConfiguration(detail = why))
         true =>
@@ -50,6 +51,7 @@ module DrumSynths
     Success(4)
     ```
     *)
+    // @bound frames in 0..9223372036854775807
     export kick (frames, c: KickConfig) = renderDrum (validKick (frames, c), kickWhy, frames, { phase = 0.0, out = [] }, \(acc, i) => stepKick (acc, i, c, floatDiv (c.pitchDecayMs, msDiv), floatDiv (c.ampDecayMs, msDiv)))
 
     validSnare (frames, c: SnareConfig) = validDrum (frames, c.sampleRate) && Ranges::allWithin [[c.toneHz, 100.0, 500.0], [c.toneDecayMs, 10.0, 1000.0], [c.snapLevel, 0.0, 1.0], [c.snapDecayMs, 10.0, 1500.0], [c.snapHz, 200.0, c.sampleRate * 0.45]]
@@ -76,6 +78,7 @@ module DrumSynths
     Success(4)
     ```
     *)
+    // @bound frames in 0..9223372036854775807
     export snare (frames, c: SnareConfig) =
         hpCoeff = match c.sampleRate > 0.0
             true => NonlinearMath::optionalDcCoeff (c.snapHz, c.sampleRate)
@@ -111,6 +114,7 @@ module DrumSynths
     Success(4)
     ```
     *)
+    // @bound frames in 0..9223372036854775807
     export hat (frames, c: HatConfig) =
         hpCoeff = match c.sampleRate > 0.0
             true => NonlinearMath::optionalDcCoeff (c.toneHz, c.sampleRate)

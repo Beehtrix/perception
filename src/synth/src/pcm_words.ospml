@@ -54,7 +54,7 @@ module PcmWords
     ```
     *)
     // Encode a whole word without vsnprintf interpolation overhead.
-    export le32 value = join [digit (shiftRight value 4), digit value, digit (shiftRight value 12), digit (shiftRight value 8), digit (shiftRight value 20), digit (shiftRight value 16), digit (shiftRight value 28), digit (shiftRight value 24)] ""
+    export le32 value = join [le16 value, le16 (shiftRight value 16)] ""
 
     (** Build the 256-entry uppercase hex byte table once per WAV block for O(1) 2-char lookup [SYNTH-PCM-FLOAT].
     # Examples
@@ -110,6 +110,7 @@ module PcmWords
 
     // Read the ASCII byte directly: decoding audio must not allocate eight tiny
     // strings and perform eight substring searches for every float32 sample.
+    // @bound at in 0..9223372036854775807
     nibble (text, at) = match byteAt text at
         Error _ => Error(message = MissingResource(detail = "Truncated PCM word."))
         Success character => match character >= 48 && character <= 57
@@ -118,10 +119,13 @@ module PcmWords
                 true => Success(value = satSub character 55)
                 false => Error(message = MissingResource(detail = "Invalid uppercase PCM hexadecimal digit."))
 
+    // @bound at in 0..9223372036854775807
     readByte (text, at) = match nibble (text, at)
         Error why => Error(message = why)
         Success high => Outcomes::carried (nibble (text, satAdd at 1), \low => Success(value = bitOr (shiftLeft high 4) low))
 
+    // @bound at in 0..9223372036854775807
+    // @bound index in 0..3
     readPart (text, at, outcome, index) = match outcome
         Error why => Error(message = why)
         Success bits => Outcomes::carried (readByte (text, satAdd at (satMul index 2)), \part => Success(value = bitOr bits (shiftLeft part (satMul index 8))))
@@ -135,6 +139,7 @@ module PcmWords
     Success(305419896) Error(MissingResource { detail: "Truncated PCM word." })
     ```
     *)
+    // @bound at in 0..9223372036854775807
     export read32 (text, at) = match at >= 0 && at <= satSub (length text) 8
         false => Error(message = MissingResource(detail = "Truncated PCM word."))
         // Four fixed bytes need no per-sample index list or capturing fold closure.
@@ -157,6 +162,7 @@ module PcmWords
     Success(1.0) Success(-0.5)
     ```
     *)
+    // @bound at in 0..9223372036854775807
     export sample (text, at) = match read32 (text, at)
         Error why => Error(message = why)
         Success bits =>

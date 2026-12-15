@@ -1,6 +1,6 @@
 # AGENTS.md 🎛️
 
-**Perception:** the transparent modular DAW in Osprey: Perception Studio (DAW + modular patch editor), song renderer, FerroUI host, Perception Modular (isolated VST3 worker), website. 🌐 <https://perceptionsynth.studio/>
+**Perception:** the transparent modular DAW in Osprey: Perception Studio (DAW + modular patch editor), song renderer, FerroUI host, VST3 worker (temporary, isolated), Perception Modular (one patch as a VST3, planned), website. 🌐 <https://perceptionsynth.studio/>
 
 ## 📐 Formal verification first
 - ✅ **Prove it** in [Osprey's proof kernel](https://www.ospreylang.dev/docs/proofs/formal-verification/) (`make _synth-proofs`, no axioms); compiled code via [IR→Lean](https://www.ospreylang.dev/spec/irtolean/) (`make _ir-lean-proofs`). Tests cover only what proofs can't
@@ -8,6 +8,7 @@
 
 ## 🎛️ Project
 - 🎼🚫 **Music is hand-written.** ❌ generate notes, patterns, arrangements or project files with a script, loop or generator; every note of a song in `src/studio/tracks/` is composed and written by hand. use music models with ollama that are good at writing music
+- 🧵 **A track is not a channel** [DAW-TERMS] (`docs/specs/studio/studio.md`): one track = one patch; a patch has at most one audio output, an optional MIDI output, and also works alone as a self-contained VST3; a channel is an audio stream (stereo or more inside); a bus is a channel with no track
 - 🎚️ `@osprey/synth` lives here (`src/synth`); `@osprey/signal-flow` is osprey-native's, fetched from the registry (`scripts/packages/osprey.lock`)
 - 🧪 `make ci` = compiler, canary, website. `make test` = the canary: Studio's host-free journeys, ARC song renderer
 - 🚫 **GPUI is banned. FerroUI is the only legal UI host** [DAW-HOST-FERROUI]: no GPUI host, build, test, script or fallback, ever. FerroUI comes from osprey-native's release (`brew trust --formula nimblesite/tap/osprey nimblesite/tap/osprey-pkg nimblesite/tap/osprey-native`, then `brew install nimblesite/tap/osprey-native` / `scoop install osprey-native`, then `osprey-native run --host ferroui`): hosts are kits, never packages

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FM pluck · Instrument Mode · Perception Studio</title>
+<link rel="stylesheet" href="designer.css">
+<link rel="stylesheet" href="../controls.css">
+<script src="../controls.js"></script>
+<style>
+:root{color-scheme:dark;--ink:#f6f2ff;--dim:#b8b0cc;--amber:#ff9356;--mint:#61ead2;--edge:#39334d}
+*{box-sizing:border-box}
+body{margin:0;background:#100e1d;color:var(--ink);font:14px -apple-system,BlinkMacSystemFont,sans-serif}
+button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--amber)}
+button,select{border:1px solid var(--edge);border-radius:6px;background:#282338;padding:8px 12px}
+button:hover,select:hover{border-color:var(--amber)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+[hidden]{display:none!important}
+header,nav,section,.row,footer{display:flex;align-items:center}
+header,footer{justify-content:space-between;background:#181528;padding:0 24px;color:var(--dim)}
+header{height:68px;border-bottom:1px solid var(--edge);display:grid;grid-template-columns:1fr auto 1fr}
+header strong{font-size:17px;color:var(--ink);letter-spacing:-.4px}
+header span{margin:0 12px;color:#776c90}
+nav{padding:4px;border:1px solid var(--edge);border-radius:9px;background:#100e1c}
+nav button{background:none;border-color:transparent;font-weight:600;min-width:106px}
+nav [aria-pressed=true]{background:#41344f;color:#fff;box-shadow:inset 0 0 0 1px #61516d}
+#edit{justify-self:end;color:var(--amber);font-weight:600}
+main{display:flex;min-height:calc(100dvh - 108px)}
+section{flex:1;min-width:0;justify-content:center;background:radial-gradient(ellipse at 50% 38%,#302840,transparent 73%)}
+#panel{width:min(93%,max(540px,107dvh - 151px),890px);container-type:inline-size;margin:16px auto 24px}
+#face{position:relative;aspect-ratio:145.2/121.2;border-radius:3.45cqw;background:linear-gradient(115deg,#ffffff0b,transparent 36%),linear-gradient(#353841,#242630 70%,#20222b);box-shadow:inset 0 2px 2px #ffffff52,inset 0 -2px 3px #ffffff16,0 6px #12131a,0 8px #080810,0 22px 34px #05030da6}
+#face:before{content:"";position:absolute;inset:.75cqw;border:1px solid #ffffff18;border-radius:2.9cqw}
+#word{position:absolute;top:4.5%;width:100%;text-align:center;font-weight:850;font-size:2.6cqw;letter-spacing:.45cqw;color:#f5f2e6}
+#word:before,#word:after{content:"";display:inline-block;width:28%;height:1px;background:#ffffff47;vertical-align:middle;margin:0 4%}
+.screw{position:absolute;width:1.75cqw;height:1.75cqw;border-radius:50%;background:linear-gradient(135deg,#17191f 44%,#08090d 45% 54%,#34353b 55%);box-shadow:0 1px #ffffff52,inset 0 1px 3px #000}
+.control{position:absolute;translate:-50% -50%;background:none;border:0;padding:0;display:grid;place-items:center;width:19%;height:12%;touch-action:none;user-select:none}
+.control:hover .label,.selected .label{color:var(--amber)}
+.label{position:absolute;top:108%;font-weight:600;font-size:2.05cqw;white-space:nowrap;letter-spacing:.02cqw}
+.value{font:500 1.65cqw ui-monospace,monospace;color:#ffab77;margin-left:.8cqw}
+.knob{cursor:ns-resize}
+.control.empty{cursor:default}
+.control.empty .label{color:var(--dim);font-weight:500;font-size:1.72cqw}
+.control.empty .dial:after,.control.empty .value{display:none}
+.control.empty .lever{--throw:0%}
+.control.empty:disabled{opacity:1}
+#assign{width:100%}
+#assignHint{font-size:13px;color:var(--dim);line-height:1.55}
+#rack{margin-left:auto}
+#rack select{max-width:155px}
+main>aside{max-height:max(600px,calc(100dvh - 108px))}
+.selected:before{content:"";position:absolute;inset:-18% 0 -40%;border:1px solid var(--amber);background:#ff935610;border-radius:1.2cqw}
+.switch{height:8%}
+#status{top:60.4%;left:50%;translate:-50% -50%}
+footer{height:40px;border-top:1px solid var(--edge);font-size:13px}
+aside{background:#1b172b;border-left:1px solid var(--edge);width:352px;padding:24px}
+h2{margin:6px 0 16px;font-size:26px}
+h3,small{font-size:11px;text-transform:uppercase;color:var(--dim);letter-spacing:1.4px;font-weight:650}
+h3{border-top:1px solid var(--edge);padding-top:18px;margin:21px 0 14px}
+.row{justify-content:space-between;gap:8px;margin:10px 0}
+input{width:100%}output{color:var(--amber);font-variant-numeric:tabular-nums}
+code{font-size:12px;color:var(--mint);overflow-wrap:anywhere}
+aside button,select{padding:6px 9px;font-size:13px}
+.target{margin:16px 0 24px}
+.target input{min-width:0;padding:6px;background:#100e1d;border:1px solid var(--edge);border-radius:5px;cursor:text}
+.target .detach{color:#f3b2ab;font-size:12px}
+.detach:disabled{display:none}
+#addTarget{width:100%}
+#graph{background:radial-gradient(#38314a 1px,transparent 1px) 0 0/19px 19px;overflow:auto;display:grid;align-items:center;flex:1}
+
+@media(max-width:840px){
+header{padding:0 10px}header strong{font-size:14px}.track,footer span:last-child{display:none}
+nav button{min-width:0;padding:8px}main{flex-direction:column}aside{width:100%}footer{padding:0 10px;font-size:12px}
+}
+@media(max-width:480px){header{grid-template-columns:auto auto}header div{display:none}.label{font-size:2.7cqw}.value{display:none}#edit{padding:8px}}
+</style>
+<header>
+<div><strong>FM pluck</strong><span class="track">/</span><b class="track">Hook</b></div>
+<nav aria-label="View"><button id="patch">Patch</button><button id="instrument">Instrument</button></nav>
+<div style="justify-self:end"><button id="screen" hidden>Custom screen</button> <button id="designer">Designer</button> <button id="edit">Edit mappings</button></div>
+</header>
+<main>
+<section><div id="panel"><div id="face"><div id="word">STUDIO</div><i class="led" id="status"></i></div></div></section>
+<div id="graph" hidden></div>
+<aside hidden></aside>
+</main>
+<footer><span id="hint"></span><span>Lagos After Rain　 /　 Track 03</span></footer>
+<script>
+// Design fixture for [STUDIO-INSTRUMENT-DEVICE]. Positions follow enclosure.svg in mm.
+const $ = selector => document.querySelector(selector)
+const face = $('#face'), inspector = $('aside')
+const names = ['Brightness','Contour','Attack','Release','Drive','Motion','Echo','Space','Sub','Sync','Octave','Time','Freeze','Room']
+const values = [64,37,12,56,26,73,42,31,100,0,50,100,0,100]
+const cc = [74,71,73,72,12,1,13,91,20,21,22,23,64,66]
+const modules = ['FM voice','Filter','Delay','Short room','Audio Output']
+const targets = [
+ [[1,'Cutoff',200,8200,' Hz',2],[3,'Damping',90,10,'%']],
+ [[1,'Resonance',0,80,'%']],[[0,'Attack',0,500,' ms']],[[0,'Release',20,1500,' ms']],
+ [[1,'Drive',0,18,' dB']],[[0,'Depth',0,100,'%']],[[2,'Mix',0,80,'%']],[[3,'Mix',0,70,'%']],
+ [[0,'Sub',0,100,'%']],[[0,'Sync',0,1,'']],[[0,'Octave',-1,1,'']],[[2,'Time',125,375,' ms']],
+ [[3,'Freeze',0,1,'']],[[3,'Enabled',0,1,'']]
+]
+const slots=names.map((_,i)=>i)
+if(location.hash==='#unassigned')for(const i of [3,5,9,11,12])slots[i]=-1
+let selectedSlot=0,selected=0, editing=false, graph=false, learning=false
+const kind=i=>i<8?'knob':i<12?'switch':'foot'
+const step=i=>i<8?1:i===10||i===11?50:100
+const id=i=>i<8?'K'+(i+1):i<12?'S'+(i-7):i===12?'Left foot':'Right foot'
+const display=i=>i<8?values[i]+'%':i===10?['−1','0','+1'][values[i]/50]:i===11?['⅛','¼','⅜'][values[i]/50]:values[i]?'On':'Off'
+const pct=(n,total)=>100*n/total+'%'
+for(const x of [3,95.25])for(const y of [3,95]){
+ face.insertAdjacentHTML('beforeend',`<i class="screw" style="left:${x}%;top:${y}%"></i>`)
+}
+function paintSlot(slot){
+ const b=buttons[slot],i=slots[slot],empty=i<0
+ b.disabled=empty&&!editing
+ b.classList.toggle('empty',empty)
+ b.classList.toggle('selected',editing&&slot===selectedSlot)
+ paintControl(b,empty?0:values[i]/100)
+ b.querySelector('.label').firstChild.textContent=empty?'Unassigned':names[i]
+ b.querySelector('.value').textContent=empty?'':display(i)
+ b.setAttribute('aria-label',empty?id(slot)+' unassigned':names[i])
+ b.setAttribute('role',empty?'button':'slider')
+ if(empty){b.removeAttribute('aria-valuenow');b.removeAttribute('aria-valuetext');return}
+ b.setAttribute('aria-valuenow',values[i])
+ b.setAttribute('aria-valuetext',display(i))
+}
+function update(i,v){
+ values[i]=Math.max(0,Math.min(100,Math.round(v/step(i))*step(i)))
+ const slot=slots.indexOf(i)
+ if(slot>=0)paintSlot(slot)
+ if(editing&&selected===i&&$('#amount'))refresh()
+}
+function selectSlot(slot){
+ selectedSlot=slot
+ choose(slots[slot])
+}
+function drag(b,i,e){
+ if(editing&&selectedSlot!==i)selectSlot(i)
+ i=slots[i]
+ if(i<0||i>=8)return
+ dragAmount(b,e,values[i],100,v=>update(i,v))
+
+}
+function create(name,i){
+ const b=document.createElement('button')
+ b.className='control '+kind(i)
+ b.style.left=pct(i>=12?[42,103.2][i-12]:[22,55.7,89.5,123.2][i%4],145.2)
+ b.style.top=pct([27.2,51.2,73.2,101.2][Math.floor(i/4)],121.2)
+ b.innerHTML=`<i class="${i<8?'dial':i<12?'lever':'metal'}"></i>${i>=12?'<i class="led"></i>':''}<span class="label">${name}<span class="value"></span></span>`
+ b.setAttribute('role','slider')
+ b.setAttribute('aria-label',name)
+ b.onpointerdown=e=>drag(b,i,e)
+ b.onclick=()=>{
+  if(editing){if(selectedSlot!==i)selectSlot(i);return}
+  const j=slots[i]
+  if(j>=8)update(j,(values[j]+step(j))%(100+step(j)))
+ }
+ b.onkeydown=e=>{if(slots[i]>=0)keys(e,slots[i])}
+ face.append(b)
+ return b
+}
+function keys(e,i){
+ const d=step(i)
+ const v={ArrowUp:d,ArrowRight:d,ArrowLeft:-d,ArrowDown:-d,Home:-100,End:100}[e.key]
+ if(v===undefined)return
+ e.preventDefault()
+ if(editing&&i!==selected)choose(i)
+ update(i,values[i]+v)
+}
+const buttons=names.map(create)
+slots.forEach((_,slot)=>paintSlot(slot))
+function result([node,key,from,to,unit,power=1],i){
+ return Math.round((from+(to-from)*(values[i]/100)**power)*10)/10+unit
+}
+function targetRow([node,key,from,to,unit,power=1],j){
+ return `<div class="target"><div class="row"><b>${modules[node]} · ${key}</b><output></output></div>
+ <div class="row"><input type="number" aria-label="${key} from" value="${from}" step="any"> → <input type="number" aria-label="${key} to" value="${to}" step="any">
+ <select aria-label="${key} curve" data-index="${j}">${[.5,1,2].map((v,k)=>`<option value="${v}" ${v===power?'selected':''}>${['√ Root','Linear','x² Square'][k]}</option>`).join('')}</select></div><button class="detach" ${targets[selected].length===1?'disabled':''}>Remove target</button></div>`
+}
+function refresh(){
+ $('#amount').value=values[selected]
+ $('#amountText').textContent=display(selected)
+ inspector.querySelectorAll('.target output').forEach((el,j)=>el.textContent=result(targets[selected][j],selected))
+}
+function assignment(){
+ const picker=$('#assign')
+ names.forEach((name,j)=>{
+  if(step(j)!==step(selectedSlot))return
+  const taken=slots.indexOf(j)
+  const label=taken>=0&&taken!==selectedSlot?name+' · '+id(taken):name
+  const option=new Option(label,j,false,j===selected)
+  option.disabled=taken>=0&&taken!==selectedSlot
+  picker.add(option)
+ })
+ picker.onchange=()=>{slots[selectedSlot]=+picker.value;selectSlot(selectedSlot)}
+}
+function choose(i){
+ selected=i
+ learning=false
+ if(i>=0)selectedSlot=slots.indexOf(i)
+ buttons.forEach((_,j)=>paintSlot(j))
+ const slot=selectedSlot<0?'<small>Screen macro</small>':`<div class="row"><small>Device · ${id(selectedSlot)}</small><div id="rack"><select aria-label="Device macro" id="assign"><option value="-1">Unassigned</option></select></div></div>`
+ if(i<0){
+  inspector.innerHTML=slot+'<h2>Unassigned</h2><p id="assignHint">Choose a free macro for this slot. Dimmed macros already have a control. Unassign one to move it here.</p>'
+  assignment()
+  return
+ }
+ inspector.innerHTML=slot+`<h2>${names[i]}</h2>
+ <div class="row"><input id="amount" type="range" aria-label="Amount" step="${step(i)}"><output id="amountText"></output></div>
+ <h3>Inputs</h3><div class="row"><b id="midi">MIDI · Ch 1 · CC ${cc[i]}</b><button id="learn">Learn</button></div>
+ <div class="row"><b>OSC</b><button id="copy">Copy</button></div><code>/track/3/instrument/${names[i].toLowerCase()}</code>
+ <h3>Module parameters · ${targets[i].length}</h3>${targets[i].map(targetRow).join('')}
+ <select aria-label="Add module parameter" id="addTarget"><option value="">Add module parameter…</option></select>
+ <h3>Test input</h3><div class="row"><button id="simulate">MIDI · CC 16</button><button id="osc">OSC · 0.75</button></div>`
+ if(selectedSlot>=0)assignment()
+ bindTargets(i)
+ $('#amount').oninput=e=>update(i,+e.target.value)
+ $('#copy').onclick=copyAddress
+ $('#learn').onclick=()=>listen(!learning)
+ $('#simulate').onclick=()=>receive(i)
+ listen(false)
+ $('#osc').onclick=()=>update(i,75)
+ refresh()
+}
+async function copyAddress(){
+ const button=$('#copy')
+ try{await navigator.clipboard.writeText($('code').textContent);button.textContent='Copied'}
+ catch{window.getSelection().selectAllChildren($('code'));button.textContent='Select & copy'}
+}
+function listen(on){
+ learning=on
+ $('#simulate').textContent='MIDI · CC '+(on?(cc[selected]===16?17:16):cc[selected])
+ $('#learn').textContent=on?'Cancel':'Learn'
+ $('#midi').textContent=on?'Move a MIDI control…':'MIDI · Ch 1 · CC '+cc[selected]
+}
+function receive(i){
+ if(learning){
+  cc[i]=cc[i]===16?17:16
+  listen(false)
+ }
+ cc.forEach((n,j)=>{if(n===cc[i])update(j,25)})
+}
+inspector.onchange=e=>{
+ if(e.target.matches('select[data-index]')){
+  targets[selected][e.target.dataset.index][5]=+e.target.value
+  refresh()
+ }
+}
+function view(){
+ if(window.showFace)showFace()
+ $('section').hidden=graph
+ $('#graph').hidden=!graph
+ $("#edit").parentElement.style.visibility=graph?'hidden':'visible'
+ $('#edit').textContent=editing?'Done':'Edit mappings'
+ $('#patch').setAttribute('aria-pressed',graph)
+ $('#instrument').setAttribute('aria-pressed',!graph)
+ inspector.hidden=!editing
+ if(graph)drawPatch()
+ if(editing)choose(selected)
+ else buttons.forEach((_,j)=>paintSlot(j))
+ $('#hint').textContent=graph?'Patch · Select a module to inspect it. Select a control output, then a parameter to connect it.':editing?'Select a macro to inspect its inputs and targets.':'Drag up or down to turn a knob. Hold Shift for fine control.'
+}
+$('#patch').onclick=()=>{graph=true;editing=false;view()}
+$('#instrument').onclick=()=>{graph=false;view()}
+$('#edit').onclick=()=>{editing=!editing;view()}
+view()
+</script>
+<script src="designer.js"></script>
+<link rel="stylesheet" href="patch.css">
+<script src="patch.js"></script>
+</html>

@@ -45,7 +45,8 @@ module EditorLayout
 
     placed (positions, identity) = ui::Lists::find (positions, \p => p.layoutNode == identity)
 
-    stored (editor, identity) = match placed (editor.positions, identity)
+    (** A card's place on the canvas, before any pan: where it was put, else where the signal flow puts it. *)
+    export stored (editor, identity) = match placed (editor.positions, identity)
         Success at => at
         Error _ => placed (editor.flowPositions, identity) ?: daw::NodePosition(layoutNode = identity, layoutX = CanvasGeometry::gridX (toFloat (identity % 3)), layoutY = CanvasGeometry::gridY (toFloat (intDiv identity 3)))
 
@@ -62,17 +63,15 @@ module EditorLayout
     export background (editor, x, y) = match editor.selectedCable >= 0
         true => editor
         false =>
-            far = foldList (editor.graph.nodes, { x = 0.0, y = 0.0 }, \(edge, n) =>
-                at = stored (editor, n.identity)
-                { x = TableMath::larger (at.layoutX, edge.x), y = TableMath::larger (at.layoutY, edge.y) })
+            far = CanvasView::limits editor
             editor(panning = PanHeld(lastX = far.x, lastY = far.y), grabX = x, grabY = y)
 
     (** Keep the graph reachable while panning without changing a single stored card. *)
     export panned (editor, x, y, down) = match editor.panning
-        PanIdle => editor
         PanHeld lastX lastY => match CanvasGeometry::valid (x, y)
             false => editor(panning = PanIdle)
-            true => editor(panning = ui::Pick::either (down, editor.panning, PanIdle), grabX = x, grabY = y, panX = CanvasGeometry::panOffset (editor.panX, editor.grabX, x, lastX, CanvasGeometry::gridX 0.0), panY = CanvasGeometry::panOffset (editor.panY, editor.grabY, y, lastY, CanvasGeometry::gridY 0.0))
+            true => editor(panning = ui::Pick::either (down, editor.panning, PanIdle), grabX = x, grabY = y, panX = CanvasGeometry::panOffset (editor.panX, editor.grabX, x, lastX), panY = CanvasGeometry::panOffset (editor.panY, editor.grabY, y, lastY))
+        _ => editor
 
     (** Keep the initial pointer offset so clicking away from the centre does not snap the card. *)
     export begin (editor, identity, px, py) =
@@ -80,7 +79,7 @@ module EditorLayout
         editor(selected = identity, selectedCable = -1, dragging = identity, grabX = CanvasGeometry::offset (px, at.layoutX), grabY = CanvasGeometry::offset (py, at.layoutY))
 
     moved (editor, px, py) =
-        at = daw::NodePosition(layoutNode = editor.dragging, layoutX = CanvasGeometry::dragX (px, editor.grabX, ui::Machines::number (editor.skin, "spareWidth")), layoutY = CanvasGeometry::dragY (py, editor.grabY, ui::Machines::number (editor.skin, "spareHeight")))
+        at = daw::NodePosition(layoutNode = editor.dragging, layoutX = CanvasGeometry::dragX (px, editor.grabX, CanvasView::canvasX (editor, 1220.0 + ui::Machines::number (editor.skin, "spareWidth"))), layoutY = CanvasGeometry::dragY (py, editor.grabY, CanvasView::canvasY (editor, 789.0 + ui::Machines::number (editor.skin, "spareHeight"))))
         previous = position (editor, editor.dragging)
         match at.layoutX == previous.layoutX && at.layoutY == previous.layoutY
             true => editor
@@ -228,9 +227,12 @@ module StudioArt
     // `bare`: no module is selected, so the skin's own inspector (its sample Filter) is left out.
     backgroundMark (editor, machine, mark, bare) =
         grid = mark.markFigure == ui::SpriteFigure && ui::Templates::measure (machine, mark.markIndex) == 0.0
+        spareH = ui::Machines::number (machine, "spareHeight")
         x = ui::Templates::measure (machine, mark.markX)
         y = ui::Templates::measure (machine, mark.markY)
-        grid || (y < 828.0 + ui::Machines::number (machine, "spareHeight") && !(EditorView::windowed editor && y < 66.0) && !(editor.detailsShown && x >= 1210.0) && !(bare && x >= 1210.0 && y >= 70.0) && !connectionMark (machine, mark))
+        legendFill = refers (mark.markY, "spareHeight") && y >= 789.0 + spareH && ui::Machines::number (machine, "spareWidth") > 0.0
+        inInspector = x >= 1210.0 && y >= 70.0 && !legendFill
+        grid || (y < 828.0 + spareH && !(EditorView::windowed editor && y < 66.0) && !((editor.detailsShown || bare) && inInspector) && !connectionMark (machine, mark))
 
     connectionMark (machine, mark) =
         y = ui::Templates::measure (machine, mark.markY)
@@ -266,10 +268,16 @@ module StudioArt
     (** Inspector controls stay pinned when their module moves. *)
     export inspectorArea a = startsWith a.accessLabel "Inspector"
 
+    // [STUDIO-PATCH-OUTPUT] The skin calls the gain card Master and the output card Scope. A patch does not know which
+    // channel it will be heard on, so its cards are Gain and Audio Output; only the project's mixer has a Master.
+    patchWords label = renamed (renamed (label, "Master", "Gain"), "Scope", "Audio Output")
+
+    renamed (label, old, new) = replace label old new ?: label
+
     (** Original controls are scoped to an independently positioned graph node. *)
     export sliders (editor, n) = match role n.processor
         "custom" => []
-        _ => filterList (ui::Canvases::semantics (prepared (editor, n)), \a => !inspectorArea a && supports (n, a))
+        _ => mapList (filterList (ui::Canvases::semantics (prepared (editor, n)), \a => !inspectorArea a && supports (n, a)), \a => a(accessLabel = patchWords a.accessLabel))
 
     sliderAt (editor, n, px, py) = ui::Lists::any (CardArts::controls (editor, n), \a => EditorView::covers (a, px, py))
 
@@ -456,7 +464,7 @@ module CableCanvas
             "escape" => editor(wireDragging = false, source = -1, selectedCable = -1, message = "Connection cancelled.")
             "backspace" => erase editor
             "delete" => erase editor
-            _ => editor
+            _ => CanvasView::nudged (editor, key)
 
     erase editor = match editor.selectedCable >= 0
         true => EditorState::tapped (editor, RemoveCable)
@@ -467,10 +475,11 @@ module NodeContext
     export open (editor, x, y) = match editor.page == PatchPage && (editor.outputEdit == OutputClosed || showing editor) && !EditorView::paletteAt (editor, x, y)
         false => ui::Runtime::step editor
         true =>
-            id = EditorView::nodeAt (editor, x, y)
-            limit = ui::Pick::either (editor.detailsShown, 1072.0, 1396.0)
+            id = EditorView::nodeAt (editor, CanvasView::canvasX (editor, x), CanvasView::canvasY (editor, y))
+            limit = CanvasView::right editor - 140.0
+            lowest = CanvasView::bottom editor - 37.0
             left = ui::Pick::either (x > limit, limit, x)
-            top = ui::Pick::either (y > 752.0, 752.0, y)
+            top = ui::Pick::either (y > lowest, lowest, y)
             menu = ui::Pick::either (id < 0, OutputClosed, NodeMenu(nodeId = id, left = left, top = top))
             ui::Runtime::step (editor(outputEdit = menu))
 

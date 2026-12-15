@@ -2,7 +2,7 @@
 
 Perception Studio is the daw. It is one app: it plays and renders a project, edits the patch graph of `@osprey/synth` sources, effects, MIDI generators, modulators and VST3 nodes, and builds instruments with macros and faces on the same patch. It must play a project in real time at 1.5× or better and lay its pages out to any window without resizing its controls. Real-time play is the first blocker: the user's verdict is that without it the app is useless, and it comes before every other item here. Studio runs on the FerroUI host only; GPUI is banned [DAW-HOST-FERROUI].
 
-Requirements: [Perception Studio](../../specs/studio/studio.md), [patch editor and instrument builder](../../specs/studio/patch-editor.md), [VST3 hosting](../../specs/synth/vst-hosting.md) and the [scope](../../specs/studio/studio.md#scope-daw-scope). Designs: [timeline](../../designs/studio-timeline/README.md) and [device](../../designs/studio-device/README.md). Checks: `make test`, `make -C src/toolchain/targets/macos/tests daw-playback-rate`, `daw-profile`, `daw-events-headless`, `daw-video`; `make -C src/toolchain/targets/tests synth`, `synth-vst`.
+Requirements: [Perception Studio](../../specs/studio/studio.md), [patch editor and instrument builder](../../specs/studio/patch-editor.md), [VST3 hosting](../../specs/synth/vst-hosting.md) and the [scope](../../specs/studio/studio.md#scope-daw-scope). Designs: [timeline](../../designs/studio-timeline/README.md) and [device](../../designs/studio-device/README.md). Checks: `make test`, `make _daw-playback-rate`, `make _daw-master-test`, `make _synth-headless`, `make _synth-vst`, `src/studio/run.sh --goldens`.
 
 ## Modulator modules [DAW-MODULATORS]
 
@@ -21,7 +21,7 @@ The patch palette has an LFO with seven shapes, wired only into Modulated gain a
 
 ## Real-time play [DAW-TRANSPORT-LIVE]
 
-- [ ] **Keep Elise Unbound supplied through the first 16 beats**: `make -C src/toolchain/targets/macos/tests daw-playback-rate DAW_RATE_SONG=src/studio/tracks/elise-unbound.json DAW_RATE_BEATS=16` reports zero deadline misses and at least 1.5× on ARC and GC (today 0.71× and 0.22×; 909 of 1,538 main-thread samples sit under `SpectralKernels::streamed`) [DAW-TRANSPORT-LIVE-SPEED].
+- [ ] **Keep Elise Unbound supplied through the first 16 beats**: `make _daw-playback-rate DAW_RATE_SONGS=src/studio/tracks/elise-unbound.json DAW_RATE_BARS=4` reports zero deadline misses and at least 1.5× on ARC and GC (today 0.71× and 0.22×; 909 of 1,538 main-thread samples sit under `SpectralKernels::streamed`) [DAW-TRANSPORT-LIVE-SPEED].
 - [ ] **Keep the device queue supplied through 48 beats of Elise**, counting empty callbacks as well as returned frames (`daw-playback-rate DAW_RATE_BEATS=48`) [DAW-TRANSPORT-LIVE-SPEED].
 - [ ] **Engine at 1.5× real time or better on the codex song on one core** (today 0.37× under load, mostly reference counting and allocation; owners: synth kernels and delay lines, stream encoding, block loop, code generation) [DAW-TRANSPORT-LIVE-SPEED].
 - [ ] **No cold Elise dropouts or underruns, and a shorter cold start**: beats 8–24 with no late note or empty callback (today two Throat morph notes 159 and 319 ms late, and two empty callbacks after a 4.27 s cold start; none after 89.5 ms warm) [DAW-TRANSPORT-LIVE-SPEED].
@@ -44,48 +44,52 @@ The patch palette has an LFO with seven shapes, wired only into Modulated gain a
 
 The project is one graph of cables and a patch is a subgraph of it: tracks, buses, Space and Master are nodes, and Play and render run the whole graph in one block loop into Master. No item may add a per-track render path, a separate mix stage or a second routing model.
 
-- [ ] One block loop runs every track, bus, send, pad and the Space into Master through `daw::Playback`; patch modules stop rendering a whole note when it starts and run in the same block loop [DAW-RENDER-PLAY] [DAW-GRAPH-SUBGRAPH].
-- [ ] A patch's audio and MIDI inputs take cables from other nodes in the project graph; a patch ends in an Output routed to Master by default, the skin's "Master" card is renamed and no module is called master [DAW-MODULAR].
+- [ ] One block loop runs every track with its patch, every cable and every bus into Master through `daw::Playback`; patch modules stop rendering a whole note when it starts and run in the same block loop [DAW-RENDER-PLAY] [DAW-GRAPH-SUBGRAPH].
+- [ ] A patch's audio and MIDI inputs take cables from other nodes in the project graph; a patch ends in an Audio Output routed to Master by default [DAW-MODULAR].
+- [x] No module, card or control in a patch is called Master or Scope: the cards are Gain and Audio Output [STUDIO-PATCH-OUTPUT].
+- [ ] An optional MIDI Output module carries the notes and controllers a patch generates to other nodes [STUDIO-PATCH-OUTPUT].
+- [ ] A patch refuses a second Audio Output, mono or stereo, by cable, by the module browser and on opening a project, and says why [STUDIO-PATCH-OUTPUT].
 
 ## Controls while playing [DAW-MIX-DRAG]
 
 - [ ] **Hear each knob move while the song plays**: during a drag the dial, its value and the playing track follow one accepted parameter Signal; the next block of a held note, later notes, mixer and bus controls, Undo and a looping song all follow; pointer-to-queue time measured on the codex song (today 47.9–49.5 ms) and the acoustic latency measured [DAW-TRANSPORT-LIVE-CONTROLS].
 - [ ] **A commit does not stall the interface**: release-to-repaint under 16 ms on the codex song, with the project encode, its decode check, the file write and the lane-trace rebuild off the interface thread or deferred (today 50.27 ms on release) [DAW-MIX-DRAG].
-- [ ] The same check for the Space send, bus faders, the Space decay and the patch dials [DAW-MIX-DRAG].
+- [ ] The same check for cable levels, bus faders, effect dials on buses and the patch dials [DAW-MIX-DRAG].
 
 ## The FerroUI host [NATIVE-FERROUI-RETARGET]
 
 - [x] GPUI is banned: every GPUI host, build and fallback is deleted, and every smoke test and host journey now runs on osprey-native's released FerroUI kit through `src/studio/ferroui.sh` [DAW-HOST-FERROUI].
-- [ ] Run the smoke test and host journeys green on the released FerroUI kit: `brew install nimblesite/tap/osprey-native` (or `scoop install osprey-native`), then `src/studio/ferroui.sh` runs `osprey-native run --host ferroui` [NATIVE-KIT]. Hosts ship as kits on osprey-native's release, never as packages. Blocked on that release, and on the kit replaying an app's journey (`--smoke --machine <m> --journey <jsonl>`, `--self-test`, `--bundle`) [REPO-SPLIT].
-  - [ ] osprey-native v0.1.2 publishes the FerroUI kits (brew, scoop, release assets).
-  - [ ] osprey-native v0.2.0 adds, in this order: `--machine` and `--smoke --journey`; then `--self-test` with `--headless`, `--empty`, `--live-processes` and `--defer-processes`; then `--bundle`; then windowed self-tests with PNG shots. Contract: [ferroui-host.md](../../specs/studio/ferroui-host.md).
+- [x] Run the smoke test and host journeys green on the released FerroUI kit: `brew install nimblesite/tap/osprey-native` (or `scoop install osprey-native`), then `src/studio/ferroui.sh` runs `osprey-native run --host ferroui` [NATIVE-KIT] [REPO-SPLIT]. Smoke (`src/studio/run.sh --smoke`), 72 headless goldens (`src/studio/run.sh --goldens`) and bundling (`make _studio-bundle`) run on the released FerroUI kit (`osprey-native` v0.10.9).
+  - [x] osprey-native publishes the FerroUI kits (brew, scoop, release assets; currently v0.10.9).
+  - [x] osprey-native adds `--machine`, `--smoke --journey`, `--self-test` with `--headless`, `--empty`, `--live-processes`, `--defer-processes`, `--bundle`, and headless PNG shots. Contract: [ferroui-host.md](../../specs/studio/ferroui-host.md).
 
 ## Window layout [DAW-LAYOUT-FILL]
 
-- [ ] **Hard rule ([DAW-LAYOUT-FIXED-SCALE]): resizing the window never resizes the controls**; confirmed in a rebuilt app at small, wide and tall window sizes, every control, label, card and cable keeping its size.
-- [ ] **Resizing never changes the zoom**: one scene unit is one point at 100% zoom on every page, the scene drawn unscaled by the host (or the region's size in points given to the app) and every page laid out from the region's width and height instead of 1440 × 940; only the user's zoom commands change the scale.
-- [ ] **Song pages use the whole window**: the Timeline and Bus routing pages lay out to the region's real width and height (more lanes, a taller roll and routing table), replacing the fixed widths and heights in `timeline_view.ospml`, `header_view.ospml`, `timeline_geometry.ospml` and `mix_view.ospml` with values measured from the viewport; a window smaller than the page scrolls instead of cutting it off.
-- [ ] **The patch canvas pans and zooms**: drag on empty canvas or two-finger scroll pans, pinch or Cmd-wheel zooms, Zoom to Fit shows the whole patch; needs the wheel and pinch events the host does not send yet.
-- [ ] **Visible zoom and pan controls ([DAW-ZOOM-PAN-CONTROLS])**. The patch canvas, the Timeline lanes and the piano roll each need:
+- [x] **Hard rule ([DAW-LAYOUT-FIXED-SCALE]): resizing the window never resizes the controls**; `pageZoom = -1.0` keeps 1:1 fixed scale across Timeline, Mix, Header, RoutingPicker and Patch (`0d2015c`, verified in `src/studio/test/responsive_fill.ospml` and headless FerroUI PNGs at `1152x756`, `1440x940` and `1920x1080`).
+- [x] **Resizing never changes the zoom**: one scene unit is one point at 100% zoom on every page (`SongLayout`), every page laid out from the viewport's width and height instead of 1440 × 940; only the user's zoom commands change the scale (`0d2015c`).
+- [x] **Song pages use the whole window**: the Timeline and Bus routing pages lay out to the region's real width and height via `SongLayout` (dynamic lane count, taller piano roll, responsive Signal flow grid and bottom-pinned Bus Inspector) (`0d2015c`, `src/studio/test/responsive_fill.ospml`).
+- [ ] **Wheel and pinch on the patch canvas**: two-finger scroll pans, pinch or Cmd-wheel zooms; needs the wheel and pinch events the host does not send yet. Dragging empty canvas, the arrow keys, the zoom bar and the scrollbars are built (`CanvasView`).
+- [x] **Visible zoom and pan controls on the patch canvas ([DAW-ZOOM-PAN-CONTROLS])**: zoom bar (−, percentage, +, Fit) and scrollbars on both axes, in the main window and in patch windows. A patch opens at 80%. Journey: `src/studio/test/canvas_zoom.ospml`.
+- [ ] **Visible zoom and pan controls on the Timeline lanes and the piano roll ([DAW-ZOOM-PAN-CONTROLS])**. Each needs:
   - an on-surface zoom bar: −, the zoom percentage, + and Fit;
   - scrollbars on both axes;
   - panning by dragging empty canvas;
   - the zoom kept per project and per patch.
 
-  None of this exists today: the Airlock hatch patch window of 2026-12-08 cuts its modules off at the right edge with no way to reach them. A journey test must zoom, fit and pan each surface with the controls alone and assert that the modules and notes that were off-screen come into view.
-- [ ] **Lists and lanes scroll**: lanes one row at a time with the wheel (the scrollbar already does), and the track list, lanes and routing table scroll with the wheel when they hold more rows than fit.
+  The patch canvas's zoom is not kept per patch yet either. A journey test must zoom, fit and pan each surface with the controls alone and assert that the notes that were off-screen come into view.
+- [ ] **Lists and lanes scroll**: lanes one row at a time with the wheel (the scrollbar already does), and the track list, lanes and the Routing page's track column scroll with the wheel when they hold more rows than fit.
 - [ ] **Timeline zoom**: pinch, Cmd-wheel, Zoom to Selection, dragging the song strip's frame, row height with Alt, the piano roll's own zoom, zoom kept per project (Zoom In, Out and Fit with keys in all three keymaps are built) [DAW-TIMELINE-ZOOM].
 - [ ] A journey test at three window shapes (wide, square, tall) asserts each page's body reaches the bottom of its region and a module dragged to the bottom edge lands there.
 - [ ] **Windows docked patch panel**: the toolbar band spans the pane the panel leaves and a docked panel narrows or overlays the canvas instead of hiding its right side in a window narrower than 1536 points; the panel stops following the runner's light theme beside the dark canvas (the Windows goldens of 2026-11-23 record both defects) [DAW-INSPECTOR].
 - [ ] Separate Timeline and Mix windows where the host supports them [DAW-MENU] [DAW-HEADER].
-- [ ] Screenshot goldens compared automatically in the daw's app test targets on macOS; the Windows goldens under `studio/goldens/windows` rewritten for the new header and inspector with `make -C src/toolchain/targets/windows/tests synth-update` (`routed-delay.png` is the one reported) [DAW-PAGES].
+- [ ] Screenshot goldens compared automatically on Windows as well as macOS (macOS FerroUI goldens run in the canary via `src/studio/run.sh --goldens`); the Windows goldens under `src/studio/goldens/windows` rewritten for the new header and inspector (`routed-delay.png` is the one reported) [DAW-PAGES].
 - [ ] Real mouse drag on sockets and the menu bar rechecked in the live app [DAW-PAGES].
 
 ## Patch windows and routing interactions [DAW-PAGES-PATCH-WINDOW]
 
 - [ ] **Focused Close and ongoing playback verified in the shipping desktop shell** on an unlocked display (Core Video error -6661 blocked it on the locked Mac): closing a patch window by its close control or the focused Close command leaves the project open and the transport running; reopening shows the saved parameters, cables and node positions.
-- [ ] **The patch node editor draws Bus Routing**: the separately drawn cards, ports, wires and hit areas in `MixView.flow` are replaced by the patch editor bound to the project graph; the reported `glow` route through Stereo pan, pads, Space and Master exercised; each node selected, Space decay and group gain adjusted, a cable dragged, an outlet fanned out, undo, redo and reopen agree with the displayed values, saved routing and audio [DAW-GRAPH-SUBGRAPH].
-- [ ] As many internal routes and sends as the project requires: branching, merging and routing into several buses through the shared node editor, with the full graph and timeline saved and reopened from one project JSON file [DAW-GRAPH-SUBGRAPH].
+- [ ] **The patch node editor draws Routing**: the separately drawn cards, ports, wires and hit areas in `MixView.flow` are replaced by the patch editor's canvas bound to the project graph, with every track, bus and Master on it and the reverb as an effect on a bus; each channel selected, track and bus gain adjusted, a cable dragged, a second cable drawn from one output with its own level, undo, redo and reopen agree with the displayed values, saved cables and audio [DAW-MIX-CABLES] [DAW-GRAPH-SUBGRAPH].
+- [ ] As many cables as the project requires: branching and merging inside a patch, and one track output cabled into several buses on the Routing page, with the full graph and timeline saved and reopened from one project JSON file [DAW-GRAPH-SUBGRAPH].
 
 ## Native review regressions [DAW-PAGES-REGRESSIONS]
 
@@ -97,6 +101,30 @@ Four host-free journeys failed independently ([screenshots and review](../../des
 - [ ] Dragonfly Early Reflections' Cocoa editor verified on an unlocked display (its first OpenGL repaint timed out on this Mac; Perception Studio re-enables Open and accepts edits to all seven parameters after the timeout); native vendor editors on other platforms; plug-in-private state shared with a running DSP instance; the isolated CHOW descriptor worker crash in a macOS URL-session callback.
 - [ ] The patch popup, focused-window Close, application Quit, keyboard focus return and screen-reader announcements verified on macOS and Windows.
 - [ ] Spectral, shifter and reverb state after the generic fold fix: fractional samples under GC and ARC and the rendered audio against a known-good reference (float samples were read as integers when a generic function was passed directly to `foldList`; [compiler regression](https://github.com/Nimblesite/osprey/blob/main/docs/regressions.md)).
+
+## Module browser [STUDIO-MODULE-BROWSER]
+
+Spec: [module browser](../../specs/studio/patch-editor.md#module-browser-studio-module-browser). The user has rejected choosing a module through two menus. Owner of the first item: PerceptionClaude1.
+
+- [x] **One list of every module**: *Add component* and *Module* are gone, all 37 built-in modules and the scanned plug-ins are in one list in the main window and in patch windows, and each added module is selected, on screen and clear of the others. Journey: `src/studio/test/add_module.ospml` [STUDIO-MODULE-BROWSER-ALL] [STUDIO-MODULE-BROWSER-ADD].
+- [x] **Types and tags** for every built-in module in one table in code, and a test that every module the patch can add has a type (`ModuleBrowser`, journey `src/studio/test/module_browser.ospml`) [STUDIO-MODULE-BROWSER-TAGSET].
+- [x] **What the browser shows** for any words, chips, grouping, sorting and recent modules, with each chip's count, over built-in modules and plug-ins: `ModuleBrowser::groups`, `chips`, `toggled` and `used` [STUDIO-MODULE-BROWSER-FILTER] [STUDIO-MODULE-BROWSER-TAGS] [STUDIO-MODULE-BROWSER-GROUP] [STUDIO-MODULE-BROWSER-SORT].
+- [ ] **On screen: name filter and tag chips**, with counts, disabled chips, Clear and the empty result. Journey: several words, chips alone and together, and both at once, over built-in modules and plug-ins [STUDIO-MODULE-BROWSER-FILTER] [STUDIO-MODULE-BROWSER-TAGS].
+- [ ] **On screen: grouping and sorting**: Type, Maker or None; Name or Recently used; collapsed groups; all kept between sessions [STUDIO-MODULE-BROWSER-GROUP] [STUDIO-MODULE-BROWSER-SORT].
+- [ ] **Plug-in maker and sub-categories**: read them from each bundle's `Contents/Resources/moduleinfo.json` or `Contents/moduleinfo.json` and add both to `PluginClass`. The file has trailing commas, so a strict JSON parser refuses it. Only 3 of the 28 bundles on the development Mac have the file, so find an Osprey-only source for the rest: the worker knows both, but it is C++ and may not grow. Cover a plug-in that declares nothing [STUDIO-MODULE-BROWSER-VST].
+- [ ] **Keyboard, accessibility and goldens** for the open browser, a filtered list, chosen chips, each grouping and no results [DAW-ACCESS] [STUDIO-GOLDENS].
+
+## Agreed designs [DESIGN-CRITIQUE-DECISIONS]
+
+From the [design critique](../../designs/critique.md#decisions-design-critique-decisions). The user's rule for routing: "It follows the analogy of cables."
+
+- [ ] **Routing model**: a track's or bus's output feeds any number of inputs, each cable with its own level; cables into one input add; cycles are refused. Existing projects open with the same sound, their `bus` and `sends` read as cables [DESIGN-CRITIQUE-CABLES] [DAW-MIX-BUS-OUTPUT] [DAW-MIX-BUS-TAP].
+- [ ] **Routing canvas** in place of the Bus routing page, drawn and handled by the patch canvas's own code: tracks on the left, nested buses in columns, Master on the right, no cable behind a box, gain and meter on every box [DESIGN-CRITIQUE-CABLES].
+- [ ] **Cable gestures**: drag to connect, pull the plug to disconnect or move, drag the level on the cable, one Undo each. The send forms and the Group outputs dialog are deleted [DESIGN-CRITIQUE-CABLES].
+- [ ] **One patch per track, one output per patch** ([DAW-TERMS-PATCH]): built-in instruments (pluck, bow, bell, mallet, operator and the rest of `Instrument` in `daw.td`) become patches, and a track's internal outlet sends become cables between channels. Every song in `src/studio/tracks/` keeps its sound, compared by signal [DAW-TERMS].
+- [ ] **30 or more channels**: Timeline and the routing canvas stay readable and quick with 40 tracks and 8 buses, and work with 64 tracks. Goldens and a journey at each size [DAW-TERMS-SCALE].
+- [ ] **Sockets**: every input on the left edge of a card and every output on the right, modulation included; depth set at the destination [DESIGN-CRITIQUE-MODULATION].
+- [ ] **Instrument Edit**: one button opens the mapping beside the panel, and an unassigned control takes a parameter directly [STUDIO-INSTRUMENT-EDIT].
 
 ## Patch layout [STUDIO-PATCH-LAYOUT]
 
@@ -149,7 +177,7 @@ Spec: [DAW-COMMANDS], [DAW-KEYS], [DAW-ACCESS], [DAW-STORE] in [Perception](../.
 
 ## Analysis and mix advice [DAW-ANALYSIS]
 
-- [ ] **Track scope on the main view**: selecting a track on the Timeline shows its waveform and band spectrum in the track panel with no Scope module needed; the panel states the verdict in words (the range its notes ask for, where the energy is, what is wrong, for example "bass: most energy above 2 kHz"); the patch's Output card stops drawing an empty trace [DAW-ANALYSIS-TRACK].
+- [ ] **Track scope on the main view**: selecting a track on the Timeline shows its waveform and band spectrum in the track panel with no Scope module needed; the panel states the verdict in words (the range its notes ask for, where the energy is, what is wrong, for example "bass: most energy above 2 kHz"); the patch's Audio Output card stops drawing an empty trace [DAW-ANALYSIS-TRACK].
 - [ ] Band spectrum per track, bus and Master from the STFT, with peak and RMS, on the Mix page (`synth::Spectra` reads ten octave bands for Master today); pitch fit (measured fundamental and partials against the played notes, detuning in cents); per-instrument expected ranges in daw.td with energy outside them reported; a masking report between tracks in the same band; EQ advice (band, dB, reason) applied as a checked project edit [DAW-ANALYSIS].
 - [ ] Native Osprey formulas, proofs of their production bodies, and tests on synthetic signals with known spectra [DAW-ANALYSIS].
 - [ ] Mix checks per example project run by `make` and red on failure: tonal balance against the genre curve, LUFS and true peak, clipping, masking, mono low end, pitch fit; every project in `tracks/` passes and the mixes that fail are fixed [DAW-ANALYSIS-GATE].
@@ -226,18 +254,18 @@ Targets: an event that changes nothing under 0.1 ms, a Timeline or Mix event und
 - [ ] Movable node positions with screenshot and windowed verification; node geometry, pointer interaction and accessibility bounds checked in the real window [STUDIO-ROUTING-INTEGRATION] [STUDIO-ROUTING-LAYOUT].
 - [ ] Adaptive canvas resizing restored in the unified editor; the native window matches the original Perception Studio design (fixed-studio tests do not validate the graph editor) [STUDIO-ROUTING-PRESENTATION].
 - [ ] Real mouse dragging and cable deletion verified in the rebuilt window; the windowed regression journey captured [STUDIO-ROUTING-CABLES].
-- [ ] Nested patch racks in track and bus graphs: the design walkthrough with a second send from an occupied source outlet and a refused zero-delay loop [STUDIO-ROUTING-TIMELINE].
+- [ ] Nested racks inside a track's patch, with no cable from inside the patch to a project bus, and a refused zero-delay loop [STUDIO-ROUTING-TIMELINE].
 - [ ] The detached Timeline keeps session, playhead, selected track and undo history across both windows; rendered states compared with the design on FerroUI [STUDIO-ROUTING-TIMELINE].
 
 ## Graph and hosted-playback acceptance [STUDIO-ROUTING-VERIFY] [SYNTH-RENDER-BLOCKS]
 
 - [x] The graph-edit journey driven by pointer events on the canvas sockets and native menus: `socketGraphJourney` in the daw suite adds seven modules from the Add component menu, taps output then input sockets for fan-out and merge, refuses a cycle and an event-into-audio route with the snapshot unchanged, offers no socket for a missing inlet, cuts and redraws a cable and deletes a connected node from its context menu; `graphEditJourney` checks the same edits on the actions [STUDIO-ROUTING-VERIFY].
 - [x] Audio journey: `editAudioJourney` in the synth suite proves an unchanged rebase continues sample for sample, a cutoff edit keeps the oscillator and filter banks and changes the sound (and differs from a fresh start), and a routing change sounds different; a mutation that drops surviving state fails it; block partitions and note-off ownership are `partitionJourney` and `midiTimingJourney` [STUDIO-ROUTING-VERIFY] [SYNTH-RENDER-BLOCKS].
-- [ ] Hosting loads an existing VST3 binary; discovery and loading never run on the audio callback; scan failures, unsupported buses and absent binaries are typed errors; the selected SDK revision and loaded-binary evidence recorded; exact per-sample automation response and separate controller-state persistence in the worker: `make -C src/toolchain/targets/tests synth-vst` [SYNTH-HOST-VST] [STUDIO-ROUTING-VST-WORKER].
+- [ ] Hosting loads an existing VST3 binary; discovery and loading never run on the audio callback; scan failures, unsupported buses and absent binaries are typed errors; the selected SDK revision and loaded-binary evidence recorded; exact per-sample automation response and separate controller-state persistence in the worker: `make _synth-vst` [SYNTH-HOST-VST] [STUDIO-ROUTING-VST-WORKER].
 - [x] The sample-positioned MIDI source is heard through song playback into Master at its exact frame (there is no audition path, [DAW-GRAPH-OUTPUT]): `midiSourceJourney` starts a MIDI note patch at frames 1200, 2400 and 3600 inside one 7200-frame block and hears it from the next sample on both sides, at the same level, silent after its gate; `stereoTrackJourney` hears a left-only patch only on the left, which a mono path fails, and `midiTimingJourney` proves the source's exact windows [STUDIO-ROUTING-MIDI].
 - [ ] Hosted patch journey (`synth-vst`): a note generator through real instrument and effect binaries, controls edited, the stereo tail verified, PCM captured; routed LFO and hosted parameter edits keep frozen graph ownership and refuse stale replies and non-automatable edits [STUDIO-ROUTING-AUDIO-HOSTED] [STUDIO-ROUTING-MODULATION] [STUDIO-ROUTING-MODULATION-HOSTED].
 - [ ] Oscillator MIDI input ([STUDIO-ROUTING-MIDI-OSCILLATOR]): attack, crossfades and live topology state migration before click-free realtime MIDI instruments are claimed. Proven in the synth suite [SYNTH-HOST-MIDI-OSCILLATOR] [SYNTH-HOST-MIDI-OSCILLATOR-RELEASE]: numerical pitch and velocity, note ownership, exact block-boundary gating at three rates, long playback (a half-second note in 60 blocks equals one block and is silent after gate and tail), release length and remaining frames, latching only on the matching note-off, foreign and repeated note-offs ignored (a mutation restarting the release fails), retrigger keeping phase.
-- [x] Native headless VST journey (`make -C src/toolchain/targets/macos/tests synth-vst-headless`; `synth-vst` in a window): the menu and canvas drive a real MIDI instrument, two real effects and LFO-controlled gain through 18 graph transactions across three retained workers, with exact effect-chain PCM and sample-positioned MIDI and automation. Headless records are accessibility trees, windowed runs screenshots, and no scan or descriptor is faked [STUDIO-ROUTING-VST].
+- [x] Native headless VST journey (`make _synth-vst-ui-headless`; `make _synth-vst-ui` in a window): the menu and canvas drive a real MIDI instrument, two real effects and LFO-controlled gain through 18 graph transactions across three retained workers, with exact effect-chain PCM and sample-positioned MIDI and automation. Headless records are accessibility trees, windowed runs screenshots, and no scan or descriptor is faked [STUDIO-ROUTING-VST].
 - [ ] Perception Studio hosts VST3 in its own process and audio engine; the temporary `osprey-vst-worker`, its hex transports and its `audio-device` adapter are deleted in the same change [SYNTH-HOST-VST-INPROCESS] [SYNTH-HOST-VST-TEMPORARY].
 - [ ] Hosted plug-ins: windowed screenshots, live graph replacement, graph persistence and plug-in latency compensation [STUDIO-ROUTING-VST].
 
@@ -262,6 +290,9 @@ Macro controls build on the synth package's `Macros`, [DAW-CONTROLS-DIAL], [DAW-
 
 ## Instrument face [STUDIO-INSTRUMENT-FACE]
 
+- [x] **Patch and Instrument toggle ([STUDIO-INSTRUMENT-MODES]).** The toggle on the Patch page and in detached Patch windows, with **View → Instrument Mode** in all three keymaps; journey: both windows, many sizes, no module or cable drawn in Instrument mode, no value changed by switching.
+- [x] **Default controls ([STUDIO-INSTRUMENT-DEFAULT]).** The reference panel filled from the patch's own parameters; journey: each control across its range, one undo step a turn, OSC and MIDI controller messages routed and refused.
+
 - [ ] **Model ([STUDIO-INSTRUMENT-MACRO]).** Declare the instrument in `daw.td` (controls with id, label, kind, position, size; macro targets with node, parameter, range, curve; MIDI and OSC bindings), generate the code, store it with the patch in the project file; journey: save, reopen, compare every field; a deleted module removes its targets with a notice; a second macro on one parameter is refused with the reason.
 - [ ] **Views and modes ([STUDIO-INSTRUMENT-MODES]).** Patch view and Instrument view on one track patch; Play and Edit mode commands with keys in all three keymaps; switching renders identical Master PCM.
 - [ ] **Play mode ([STUDIO-INSTRUMENT-PLAY]).** Only controls drawn; a turn moves every target through `Macros` as one undo step; journey: turn each control across its range, assert each target's value and the rendered Master audio change (cutoff from attenuation), undo restores them.
@@ -276,6 +307,16 @@ These need the profile model under [Device profiles and the virtual device](../d
 - [ ] Design screenshots first, in the style of the [Perception Studio timeline designs](../../designs/studio-timeline/README.md): the device face with four assigned knobs and a footswitch, a macro assigned to a three-way switch, the Devices panel with a device playing an unknown patch, a deploy refused for budget [STUDIO-INSTRUMENT-DEVICE].
 - [ ] Device face: choose a profile in Edit mode, assign macros to fixed controls, refuse kind mismatches with the reason, switch faces with identical Master PCM [STUDIO-INSTRUMENT-DEVICE].
 - [ ] Panel overlay: export the SVG overlay; the journey compares it with a golden [STUDIO-INSTRUMENT-DEVICE-LABELS].
+
+## Perception Modular as a VST3 plug-in [STUDIO-VST]
+
+One patch with MIDI, audio and OSC in and one Audio Output, inside another DAW ([spec](../../specs/studio/vst3-instrument.md)).
+
+- [ ] Ask Osprey for what the plug-in needs: a shared library target with VST3's C interface, a FerroUI view in a parent window, a bounded audio path and UDP [STUDIO-VST-NEEDS].
+- [ ] Osprey module for one patch as a block processor: MIDI events, stereo in, stereo out, any block size; journey: many block sizes give the samples Studio renders [STUDIO-VST-PORTS] [STUDIO-VST-SOUND].
+- [ ] Fourteen parameters on fixed slot IDs through the instrument's checked edit, and state as a patch document; journey: automate, save, reload, refuse damaged state [STUDIO-VST-AUTOMATION] [STUDIO-VST-STATE].
+- [ ] Plug-in window with the Patch and Instrument toggle [STUDIO-VST-WINDOW].
+- [ ] Steinberg's validator passes and a DAW plays it on macOS and Windows; hostile hosts get refusals and silence [STUDIO-VST-SAFETY].
 
 ## Arrangements [SYNTH-ARRANGEMENT]
 

@@ -64,6 +64,7 @@ module FmSynths
     Success(4)
     ```
     *)
+    // @bound frames in 0..9223372036854775807
     export block (frames, prior: FmState, c: FmConfig) = match validConfig (frames, c)
         false => Error(message = InvalidConfiguration(detail = why))
         true =>

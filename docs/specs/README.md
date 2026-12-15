@@ -14,9 +14,11 @@ What Perception is, who it is for and how it is described come from the [Percept
 
 ## Perception Studio
 
-- [Perception Studio](studio/studio.md) [DAW]
+- [Perception Studio](studio/studio.md) [DAW]. Read [what track, patch, channel and bus mean](studio/studio.md#-critical-a-track-is-not-a-channel-daw-terms-) first [DAW-TERMS]
 - [Patch editor and instrument builder](studio/patch-editor.md) [STUDIO-ROUTING-EDITOR] [STUDIO-INSTRUMENT]
+- [Perception Modular: one patch as a VST3 plug-in](studio/vst3-instrument.md) [STUDIO-VST]
 - [How Studio uses the synth package](studio/package.md) [PERCEPTION-SYNTH]
+- [FerroUI host contract](studio/ferroui-host.md) [DAW-HOST-FERROUI] [DAW-HOST-FERROUI-CONTRACT]
 
 ## Perception device
 
@@ -31,8 +33,9 @@ The device is compiled with the [embedded targets](https://github.com/Nimblesite
 
 ## Continuous integration
 
-- [Lint](ci/ci.md) [CI] [CI-LINT]
+- [Lint, hunt and CI jobs](ci/ci.md) [CI] [CI-LINT] [CI-HUNT] [CI-JOBS]
+- [Released Osprey distribution](ci/osprey-distribution.md) [REPO-SPLIT-DISTRIBUTION]
 
 ## Delivery plans
 
-- [Perception Studio](../plans/studio/studio.md) · [advanced synthesis](../plans/synth/advanced.md) · [device](../plans/device/device.md) · [Pocket Orchestra](../plans/orchestra/pocket-orchestra.md)
+- [Perception Studio](../plans/studio/studio.md) · [advanced synthesis](../plans/synth/advanced.md) · [one engine (done)](../plans/synth/one-engine.md) · [released Osprey](../plans/repo-split/released-osprey.md) · [device](../plans/device/device.md) · [Pocket Orchestra](../plans/orchestra/pocket-orchestra.md)

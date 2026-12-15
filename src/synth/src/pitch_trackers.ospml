@@ -64,7 +64,7 @@ module PitchTrackers
 
     // Cumulative mean normalized difference function for lags 0..maxLag.
     cmndf (samples, window, maxLag) =
-        done = foldList (toList (range (1, satAdd maxLag 1)), { run = 0.0, vals = [1.0] }, \(acc, tau) =>
+        done = foldList (Sequences::oneBasedIndices maxLag, { run = 0.0, vals = [1.0] }, \(acc, tau) =>
             d = diffAt (samples, window, tau)
             nextRun = acc.run + d
             val = match nextRun <= pow (10.0, -18.0)
@@ -155,12 +155,13 @@ module PitchTrackers
         true => candidate
         false => best
 
+    // @bound root in 0..11
     scaleNotes (root, intervals) =
         octaves = toList (range (0, 11))
         all = foldList (octaves, [], \(acc, oct) => listConcat acc (mapList (intervals, \iv => satAdd (satAdd (oct * 12) root) iv)))
         filterList (all, \n => n >= 0 && n <= 127)
 
-    validIntervals intervals = length intervals >= 1 && length intervals <= 12 && foldList (intervals, true, \(ok, iv) => ok && iv >= 0 && iv <= 11)
+    validIntervals intervals = Ranges::lengthWithin (intervals, 1, 12) && foldList (intervals, true, \(ok, iv) => ok && iv >= 0 && iv <= 11)
 
     snapTo (midi, candidates) =
         first = listGet candidates 0 ?: 60
@@ -181,6 +182,7 @@ module PitchTrackers
     Success(69)
     ```
     *)
+    // @bound root in 0..11
     export quantize (midi, root, intervals) = match Ranges::within (midi, 0.0, 127.0) && root >= 0 && root <= 11 && validIntervals intervals
         false => Error(message = InvalidConfiguration(detail = quantWhy))
         true => Success(value = snapTo (midi, scaleNotes (root, intervals)))
@@ -230,6 +232,7 @@ module PitchTrackers
     Success(false)
     ```
     *)
+    // @bound expectedMidi in 21..108
     export pitchFit (samples, rate, expectedMidi) = match expectedMidi >= 21 && expectedMidi <= 108
         false => Error(message = InvalidConfiguration(detail = corrWhy))
         true =>

@@ -19,12 +19,34 @@ module Seek
     export first<T> : (List<T>, (T) -> bool) -> Result<T, Fault>
     first (items, matches) = from (items, matches, 0)
 
+    // @bound index in 0..9223372036854775807
     from<T> : (List<T>, (T) -> bool, int) -> Result<T, Fault>
     from (items, matches, index) = match listGet items index
         Error _ => Error(message = MissingResource(detail = "No item matches."))
         Success item => match matches item
             true => Success(value = item)
-            false => from (items, matches, index + 1)
+            false => from (items, matches, satAdd index 1)
+
+    (** How many items match, counted without building a list of the matches [DAW-TRANSPORT-LIVE-SPEED].
+    # Examples
+    ```osprey
+    print "${Seek::count ([1, 2, 3], \n => n > 1)} ${Seek::count ([], \n => n > 1)}"
+    ```
+    ```output
+    2 0
+    ```
+    *)
+    export count<T> : (List<T>, (T) -> bool) -> int
+    count (items, matches) = counted (items, matches, 0, 0)
+
+    // @bound index in 0..9223372036854775807
+    // @bound total in 0..9223372036854775807
+    counted<T> : (List<T>, (T) -> bool, int, int) -> int
+    counted (items, matches, index, total) = match listGet items index
+        Error _ => total
+        Success item => match matches item
+            true => counted (items, matches, satAdd index 1, satAdd total 1)
+            false => counted (items, matches, satAdd index 1, total)
 
 (** Immutable graph editing and checked scheduling before rendering begins. *)
 module Graphs
@@ -131,7 +153,7 @@ module Graphs
         Delay count => count >= 1 && count <= 1920000
         Exciter seed => seed >= 1 && seed <= 2147483646
         Spectral size hop => Ffts::valid size && (hop == intDiv size 4 || hop == intDiv size 8)
-        TableOscillator table => length table.frames >= 1 && length table.frames <= 64 && length (filterList (table.frames, \frame => length frame.levels >= 1 && length (filterList (frame.levels, \level => length level.samples == table.size)) == length frame.levels)) == length table.frames
+        TableOscillator table => Ranges::lengthWithin (table.frames, 1, 64) && length (filterList (table.frames, \frame => length frame.levels >= 1 && length (filterList (frame.levels, \level => length level.samples == table.size)) == length frame.levels)) == length table.frames
         Waveguide capacity => capacity >= 4 && capacity <= 96000
         Bowed capacity => capacity >= 4 && capacity <= 96000
         StrikeComb capacity => capacity >= 2 && capacity <= 96000
@@ -296,7 +318,8 @@ module Graphs
                 next = foldList (downstream, queue(readyNodes = meld (left, right)), release)
                 schedule (graph, routes, next, listPrepend ordered n.identity)
 
-    roots (routes, count) = foldList (toList (range (0, count)), NoReadyNode, \(heap, ordinal) =>
+    // @bound count in 0..9223372036854775807
+    readyRoots (routes, count) = foldList (toList (range (0, count)), NoReadyNode, \(heap, ordinal) =>
         match mapContains routes.dependencies (toString ordinal)
             true => heap
             false => enqueue (heap, ordinal))
@@ -344,7 +367,7 @@ module Graphs
     *)
     export prepare graph = match indexed graph
         Invalid fault => Invalid(fault = fault)
-        Valid routes => schedule (graph, routes, ReadyQueue(readyNodes = roots (routes, length graph.nodes), remainingInputs = routes.dependencies), [])
+        Valid routes => schedule (graph, routes, ReadyQueue(readyNodes = readyRoots (routes, length graph.nodes), remainingInputs = routes.dependencies), [])
 
     (** [DAW-MODULATORS] Add a modulation: a control outlet moving an automatable parameter by `depth` times its value.
         A repeated outlet and parameter, a missing endpoint, a non-control outlet, an undeclared or non-automatable

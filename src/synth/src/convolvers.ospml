@@ -90,8 +90,6 @@ module Convolvers
         zeroSpec = mapList (toList (range (0, binsCount)), \_ => z)
         foldList (toList (range (0, length hSpecs)), zeroSpec, \(acc, p) => accPartition (acc, xSpecs, hSpecs, blockIdx, p))
 
-    addLists (a, b) = mapList (toList (range (0, length a)), \i => (listGet a i ?: 0.0) + (listGet b i ?: 0.0))
-
     convolveOne (dry, hSpecs, blockSize, totalOut, mix) =
         fftSize = satAdd blockSize blockSize
         binsCount = satAdd blockSize 1
@@ -99,7 +97,7 @@ module Convolvers
         Outcomes::carried (fftChannel (dry, blockSize), \xSpecs =>
             Outcomes::carried (Outcomes::every (toList (range (0, outBlocks)), \m => Ffts::inverse (convolveBlock (xSpecs, hSpecs, m, binsCount), fftSize)), \timeBlocks =>
                 done = foldList (timeBlocks, { overlap = Sequences::zeros blockSize, out = [] }, \(acc, blk) =>
-                    head = addLists (Sequences::take (blk, blockSize), acc.overlap)
+                    head = Channels::summed (Sequences::take (blk, blockSize), acc.overlap)
                     { overlap = Sequences::drop (blk, blockSize), out = listConcat acc.out head })
                 wetFull = Sequences::take (done.out, totalOut)
                 nDry = length dry
@@ -140,6 +138,8 @@ module Convolvers
                     Outcomes::carried (Outcomes::every (toList (range (0, nCh)), \k => convolveOne (listGet channels k ?: [], irForChannel (ir.partitions, k), ir.blockSize, totalOut, c.mix)), \rows =>
                         Success(value = ConvolverResult(channels = mapList (rows, \r => r.main), tail = mapList (rows, \r => r.tail)))))
 
+    // @bound seed in 0..9223372036854775807
+    // @bound ch in 0..1
     hallChannel (frames, tau, damp, seed, ch) =
         done = foldList (toList (range (0, frames)), { lp = 0.0, out = [] }, \(acc, i) =>
             env = exp (-6.907755278982137 * floatDiv (toFloat i, tau))
@@ -162,6 +162,7 @@ module Convolvers
     Success(2)
     ```
     *)
+    // @bound seed in 0..9223372036854775807
     export syntheticHall (sampleRate, decaySec, damping, seed) = match Ranges::audioRate sampleRate && Ranges::within (decaySec, 0.05, 2.0) && Ranges::within (damping, 0.0, 1.0)
         false => Error(message = InvalidConfiguration(detail = hallWhy))
         true =>
