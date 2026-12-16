@@ -185,7 +185,7 @@ A **keymap** assigns the shortcuts. The daw ships three: **Perception**, **Ablet
 A song is one JSON file, and nothing about a song lives anywhere else. Its root holds exactly these ([DAW-PROJECT-ROOT]): `title`, `tempo`, the time signature (`meterTop`, `meterBottom`), `sampleRate`, the markers (`playhead`, `endBeat`, `loops`, [DAW-TRANSPORT-PLAYHEAD]), `buses` and `tracks`. Nothing else belongs at the root: there is no master drive, no shared reverb, no intro recording and no sustains. Drive and reverb are modules a user puts in a patch or on a bus. Each track stores its notes, gain, pan, the cables from its output and the complete patch it plays. Today those cables are a `bus` name and a `sends` list ([DAW-TERMS-GAPS]). The JSON file is today's store only; the project reaches it through the persistence abstraction ([DAW-STORE-ABSTRACT]).
 
 - **One model ([DAW-PROJECT-MODEL]).** [daw.td](https://perceptionsynth.studio/) declares the project. The Osprey types are generated from it. The JSON keys are the typeDiagram field names. The editor and the file both follow this model; neither keeps a parallel format.
-- **Patches in the project ([DAW-PROJECT-PATCH]).** Every track has its own patch ([DAW-TERMS-PATCH]). A track still on a built-in instrument ([DAW-TERMS-GAPS]) opens in Perception as one voice node wired to the output. A routed patch opens as its own graph. A patch edited in Perception is written back into its track in the project file. Opening the file again restores the same graph, its pitch and velocity bindings, and its cables.
+- **Patches in the project ([DAW-PROJECT-PATCH]).** Every track has its own patch ([DAW-TERMS-PATCH]). A track still on a built-in instrument ([DAW-TERMS-GAPS]) opens in Perception as one voice node wired to the output. A routed patch opens as its own graph. A patch edited in Perception is written back into its track in the project file. Opening the file again restores the same graph, its pitch and velocity bindings, its cables and its instrument controls ([STUDIO-INSTRUMENT-CONTROLS]).
 - **Lossless round trip ([DAW-PROJECT-ROUNDTRIP]).** `SongFiles::encode` writes every key that `SongFiles::decode` reads. A decoded project re-encodes to identical text. A JSON encoding failure is an error, never a `"null"` file.
 - **Checked edits ([DAW-PROJECT-EDIT]).** Gain must be 0–4 and pan −1 (left) to 1 (right). A refused edit, or an edit to a track that does not exist, leaves the project unchanged and says why.
 - **Saving ([DAW-PROJECT-SAVE]).** Save reads its own encoded text back before writing. A project that would not reopen is never written over the old file. A path containing a quote is refused. Osprey has no file-rename primitive, so the final write is not atomic.
@@ -281,7 +281,7 @@ A bus is a channel with no track ([DAW-TERMS-BUS]). A project declares its buses
 
 ### Routing between channels is cables [DAW-MIX-CABLES]
 
-Routing follows the analogy of cables. Delivery: [plan](../../plans/studio/studio.md#agreed-designs-design-critique-decisions). The app does not work this way yet.
+Routing follows the analogy of cables. Delivery: [plan](../../plans/studio/studio.md#agreed-designs-design-critique-decisions). The app works this way for audio, on the [Routing page](../../../src/studio/goldens/ferroui/mix-cable-selected.png). MIDI jacks are not built yet, and neither is plugging a cable into a compressor's key.
 
 - **One jack each way.** A track has one audio output jack, and a separate MIDI output jack if its patch has a MIDI output. MIDI cables only join MIDI jacks. A bus has one input and one output. Master has one input.
 - **Plug and unplug.** Drag from an output to an input to connect two channels. Pull the plug out to disconnect them.
@@ -298,7 +298,7 @@ A track’s `sends` list connects its patch outlets to named buses. Each send ha
 
 The engine takes all enabled taps from the same note evaluation as the main output, before the track gain and pan. Stereo outlets keep their left and right. Mono outlets feed the center of the stereo bus at equal power. Split exposes each individual signal of a wider outlet. The note’s attack and release apply to the tapped audio. Multiple sends may share an outlet or feed the same bus. Invalid endpoints, non-audio ports, absent buses, duplicate send identities and levels outside the range fail validation.
 
-**Routing → Patch sends…** opens the selected track’s sends beside its patch or mix graph. Each entry identifies the module and outlet, the level and mute state, and the path through buses to Master. A multi-send graph card opens the same inspector. Paging exposes every send and selecting one edits its stable track-local identity. Inside the send editor, the other routes from its outlet page independently. Changing pages preserves the unsaved level, source and destination.
+Sends saved in a project keep sounding, and edits to the song keep them, but Studio has no page that shows or edits them. Use a second cable for a new send.
 
 ## Spectral analysis and mix advice [DAW-ANALYSIS]
 

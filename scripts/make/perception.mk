@@ -15,12 +15,12 @@ DAW_MAKE = $(MAKE) -f scripts/make/perception.mk BIN="$(BIN)"
 PERCEPTION_COVERAGE ?=
 canary:
 	$(if $(PERCEPTION_COVERAGE),mkdir -p $(dir $(PERCEPTION_COVERAGE)))
+	mkdir -p target/daw
 	$(BIN) src/osc --doctests
 	$(BIN) test src/osc/tests$(if $(PERCEPTION_COVERAGE), --coverage-json $(basename $(PERCEPTION_COVERAGE))-osc.json)
 	$(BIN) test src/synth/tests$(if $(PERCEPTION_COVERAGE), --coverage-json $(basename $(PERCEPTION_COVERAGE))-synth.json)
 	$(BIN) test src/studio/test$(if $(PERCEPTION_COVERAGE), --coverage-json $(PERCEPTION_COVERAGE))
 	$(BIN) test src/osprey/examples/pocket_orchestra/test
-	mkdir -p target/daw
 	$(BIN) build src/studio/render --memory=arc --quiet -o target/daw/daw
 	$(if $(filter Windows_NT,$(OS)),,node scripts/make/daw-loop-switch.mjs target/daw/daw src/studio/tracks/elise-motif.json 0 2)
 	$(if $(filter Darwin,$(UNAME_S)),OSPREY_BIN="$(abspath $(BIN))" bash src/studio/run.sh --smoke)
@@ -131,7 +131,7 @@ spectral-judge:
 	mkdir -p target/spectral
 	$(BIN) build scripts/proof/spectral -o target/spectral/judge
 	nice target/spectral/judge > target/spectral/renders.txt
-	uv run -q --no-project --with numpy==2.3.5 --with mpmath==1.3.0 python -I scripts/proof/spectral/analyse.py target/spectral/renders.txt
+	uv run -q --no-project --with numpy==2.5.5 --with mpmath==1.4.1 python -I scripts/proof/spectral/analyse.py target/spectral/renders.txt
 
 .PHONY: synth-proofs
 synth-proofs: export SYNTHESIS_THEOREMS := $(SYNTHESIS_THEOREMS)

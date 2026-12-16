@@ -35,6 +35,7 @@ test ("a patch opened in its own window keeps its inspector in that window howev
 hostedTest ("a module chosen on the main window's Patch page shows its properties in the docked panel, never on the canvas", mainPanelJourney)
 
 hostedTest ("every module can be added by pressing what a track's patch window draws", addModuleJourney)
+hostedTest ("a song's first frame is laid out at the size its window opens at [DAW-LAYOUT-FILL]", openingSizeJourney)
 
 hostedTest ("the patch canvas zooms, fits and pans with its visible controls and never edits the patch", canvasZoomJourney)
 
@@ -275,8 +276,10 @@ trackBuses (song, buses, voice, count) = synth::Outcomes::carried (daw::Arrangem
     synth::Outcomes::carried (daw::Arrangements::advanceWindow (song, buses, voice, play, 0, count), \step => Success(value = step.buses)))
 
 // A track's own sound: played alone, centred at unity, read back from Master's left side.
-trackPart (song, voice, count) = synth::Outcomes::carried (trackBuses (song, daw::Arrangements::empty, voice(gain = 1.0, pan = 0.0, bus = "", sends = []), count), \buses =>
-    Success(value = mapList (buses.left, \value => value / daw::ArrangeMath::panLeft 0.0)))
+trackPart (song, voice, count) =
+    solo = song(cables = [daw::ChannelCable(fromBus = false, source = voice.name, destination = "", level = 1.0)])
+    synth::Outcomes::carried (trackBuses (solo, daw::Arrangements::empty, voice(gain = 1.0, pan = 0.0, bus = "", sends = []), count), \buses =>
+        Success(value = mapList (buses.left, \value => value / daw::ArrangeMath::panLeft 0.0)))
 
 // A note as the graph plays it, from the first frame to the end of its span.
 sampledAt (note, instrument, tempo) = heardInSong (note(start = 0.0), instrument, tempo)
@@ -555,7 +558,10 @@ saveJourney arrangement =
     gives (daw::TrackPatches::picked (arrangement, 1), patch.graph)
     row = Semantics::element (synth::MixView::access reopened, "Mix track 2")
     center = Semantics::point (row, 0.5)
-    succeeds (synth::MixView::rowAt (reopened, 242.5, center.pointY), \action => mixFromRow (reopened, action, path))
+    succeeds (synth::MixView::rowAt (reopened, center.pointX, center.pointY), \got => expect (got, synth::PickTrack(index = 1, bar = -1)))
+    gain = Semantics::element (synth::MixView::access selected, "Track gain")
+    mid = Semantics::point (gain, 0.5)
+    succeeds (synth::MixView::rowAt (selected, mid.pointX, mid.pointY), \action => mixFromRow (selected, action, path))
 
 projectJourney () =
     roundTrip (song ())
@@ -1206,7 +1212,7 @@ sampleAt (side, index, want) = closeTo (listGet side index ?: -1.0, want)
 // A stereo pair centred at `level`: frame `i` of each side at its share under the pan law.
 centred (pair, i, level) = forEachList ([{ side = pair.left, share = daw::ArrangeMath::panLeft 0.0 }, { side = pair.right, share = daw::ArrangeMath::panRight 0.0 }], \s => sampleAt (s.side, i, level * s.share))
 
-routedTo (song, buses) = song(buses = buses)
+routedTo (song, buses) = daw::ChannelCables::fromLegacySong (song(buses = buses))
 
 // The master mix of `song` with `buses` declared, over `groups`.
 mastered (song, buses, groups) = daw::BusMix::mastered (routedTo (song, buses), groups)
@@ -1295,6 +1301,8 @@ busJourney () =
     shipped ("codex-version.json", projectBuses)
 
 journeyTest ("bus EQ passes at 0 dB, the sidechain ducks a bus by exactly its curve, routing and project buses are checked", busJourney)
+
+journeyTest ("[DAW-MIX-CABLES] [DESIGN-CRITIQUE-CABLES] one channel output fans out to any number of buses and Master with independent levels, cables add at inputs, cycles are refused, 40 tracks/8 buses validate, and legacy projects sound identical", routingCablesJourney)
 
 journeyTest ("arrangements lay tracks on the buses with exact pan and send, place notes on beat frames and refuse bad songs", arrangementsJourney)
 
@@ -1447,3 +1455,4 @@ journeyTest ("OSC project addresses set every track's gain, pan and send and a b
 hostedTest ("a patch is played as an instrument: every kind of module's controls from the screen, MIDI and OSC, with the toggle changing nothing [STUDIO-INSTRUMENT-MODES] [STUDIO-INSTRUMENT-PLAY] [STUDIO-INSTRUMENT-DEFAULT] [STUDIO-INSTRUMENT-REMOTE]", instrumentModeJourney)
 test ("Timeline, Mix, Header and Patch fill every window size at 1:1 fixed scale with working hits [DAW-LAYOUT-FIXED-SCALE]", \() => Runtime::checked (\() => hosted responsiveFillJourney))
 journeyTest ("a module is found by words, tags, group and order across built-in modules and plug-ins [STUDIO-MODULE-BROWSER]", moduleBrowserJourney)
+journeyTest ("Routing canvas renders 0-bus, nested-bus, multi-cable dB and 40/64-track layouts with zero occluded cables [DESIGN-CRITIQUE-CABLES] [DAW-TERMS-SCALE]", routingCanvasJourney)

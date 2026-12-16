@@ -1,16 +1,16 @@
 ---
 layout: base.njk
 title: "Modules & Instruments"
-description: "90+ DSP modules and voices: TB-303 acid synth, Buchla wavefolder & Vactrol LPG, 4-op FM, 24-band vocoder, octave shimmer reverb, stereo granular pitch-cloud delay, Scala .scl microtonal tunings, Euclidean rhythms, polyphonic voice engine, and audited mastering chains."
+description: "Every oscillator, string, grain cloud, filter, effect and modulator in Perception, with its controls."
 ---
 
 <section class="section grid-backdrop" style="border-top:0">
   <div class="shell">
     <div class="prose">
-      <p class="prose-eyebrow"><a href="/learn/" style="text-decoration:none">← Learn</a> · Modules</p>
-      <h1>Instruments &amp; DSP Modules</h1>
+      <p class="prose-eyebrow"><a href="/learn/reference/" style="text-decoration:none">← Reference</a> · Modules</p>
+      <h1>Instruments &amp; modules</h1>
       <p class="prose-lead">
-        Filter by tag and tap any card to inspect its signal path, parameters, and architecture.
+        Tap a card for its formula and controls. Only 37 can be added in Studio so far.
       </p>
     </div>
 
@@ -36,12 +36,13 @@ description: "90+ DSP modules and voices: TB-303 acid synth, Buchla wavefolder &
         data-mod-cat="{{ label }}"
         data-mod-ports="{{ inst.ports }}"
         data-mod-controls="{{ inst.controls }}"
-        data-mod-details="{{ inst.details }}"
+        data-mod-summary="{{ inst.summary }}"
       >
         <span class="card-tag{% if inst.category in ['physical', 'spectral', 'granular', 'mastering', 'analysis'] %} is-monitor{% elif inst.category in ['instrument', 'modfx', 'space', 'modulator', 'midi'] %} is-mod{% endif %}">{{ label }}</span>
         <h3 class="mono">{{ inst.kind }}</h3>
         <p>{{ inst.summary }}</p>
-        <span class="card-cta">Inspect specs →</span>
+        <span class="card-cta">See the formula →</span>
+        <template>{{ inst.kind | formula | safe }}</template>
       </button>
       {% endfor %}
     </div>
@@ -59,8 +60,10 @@ description: "90+ DSP modules and voices: TB-303 acid synth, Buchla wavefolder &
     <div class="module-modal-body prose">
       <h2 id="mod-modal-title" class="mono" style="margin-top:0">PatchInstrument</h2>
       <p id="mod-modal-details"></p>
+      <h3>Formula</h3>
+      <div id="mod-modal-formula"></div>
       <div class="prose-table-wrap">
-        <table class="prose-table">
+        <table>
           <tbody>
             <tr><th>Signal path</th><td><code id="mod-modal-ports"></code></td></tr>
             <tr><th>Controls</th><td><code id="mod-modal-controls"></code></td></tr>

@@ -17,16 +17,21 @@ module EditorView
     // [DAW-CONTROLS-DIAL] Patch Controls draws the module's numbers as the canvas does: a dial and its value.
     dialTop () = 4.0 + Dials::pitch () / 2.0
 
+    // The room Patch Controls has: the 320 side panel less its insets, the card's padding and its border.
+    dialWide () = 222.0
+
     dialRows (editor, n) =
         height = 8.0 + toFloat (Dials::rowCount (editor, n)) * Dials::pitch ()
         plain = ui::Frames::plain
-        scene = Ui::zoomed (1.0, 248.0, height, [], Dials::shapes (editor, n, 0.0, dialTop (), 248.0, 2), Controls)
-        Ui::framed (plain(frameHeight = floatToInt height ?: 0), Ui::described (scene, Dials::access (editor, n, 0.0, dialTop (), 248.0)))
+        // A scene of no size is drawn in window pixels, so the host never sends it one. Sent late, after the panel
+        // closed, that size reached whichever control had taken the scene's number.
+        scene = Ui::zoomed (1.0, 0.0, 0.0, [], Dials::shapes (editor, n, 0.0, dialTop (), dialWide (), 2), Controls)
+        Ui::framed (plain(frameHeight = floatToInt height ?: 0), Ui::described (scene, Dials::access (editor, n, 0.0, dialTop (), dialWide ())))
 
     (** The pointer over Patch Controls' dials. *)
     export dialled (editor, px, py, down) = match Graphs::node (editor.graph, editor.selected)
         Invalid _ => editor
-        Valid n => match Dials::pointed (editor, n, 0.0, dialTop (), 248.0, px, py, down)
+        Valid n => match Dials::pointed (editor, n, 0.0, dialTop (), dialWide (), px, py, down)
             Success next => next
             Error _ => editor
 
@@ -461,12 +466,6 @@ module EditorView
     // keymap in use gives it, then the keymaps to choose from.
     menus editor = listAppend (StudioCommands::sections editor) (Ui::section ("Shortcuts", "", listAppend (mapList (Keymaps::names, \name => keymapChoice (editor, name))) (Ui::button ("Load From File…", "", LoadKeymap))))
 
-    routeInspector (editor, content) =
-        frame = ui::Frames::plain
-        header = Ui::framed (frame(frameHeight = ui::Pick::either (editor.page == PatchPage, 40, 114)), ui::Spacer)
-        panel = Ui::framed (frame(frameGrow = true), content)
-        Ui::row [ui::Spacer, Ui::framed (frame(frameWidth = 310), Ui::column [header, panel])]
-
     root () = content (paneled (editorSlice ()))
 
     detached () =
@@ -479,15 +478,10 @@ module EditorView
     (** The stored editor after a step taken on its paneled view: the panel stays as stored unless the step itself opened or closed it. *)
     export unpaneled (before, after) = after(detailsShown = ui::Pick::either (after.detailsShown == (paneled before).detailsShown, before.detailsShown, after.detailsShown))
 
-    inspected (editor, form) = Ui::layer [workspace editor, routeInspector (editor, form)]
-
     content editor =
         match editor.outputEdit
             SongTiming bpm meter => Ui::layer [workspace editor, SongTimingEditor::form (editor, bpm, meter)]
             PluginSettings folder => Ui::layer [workspace editor, Ui::dialog ("Settings", Ui::column [Ui::field ("VST3 folder", folder, "Folder containing VST3 plug-ins", PluginPath), Ui::caption editor.message, Ui::row [Ui::button ("Cancel", "", CloseOutput), Ui::button ("Save settings", "", SaveSettings)]], CloseOutput)]
-            BrowsingSends offset => inspected (editor, SendList::form (editor, offset))
-            EditingSend draft => inspected (editor, SendEditor::form (editor, draft))
-            EditingBus name => inspected (editor, BusOutputs::form (editor, name))
             NamingGroup proposed => Ui::layer [workspace editor, RoutingPicker::form (editor, proposed)]
             CommandPalette query => Ui::layer [workspace editor, Palette::form (editor, query)]
             _ => Ui::contextMenu (workspace editor, listConcat (menus editor) (MixView::menus editor))
@@ -501,7 +495,7 @@ module EditorView
 
     readyWindows editor = length (filterList (editor.editorWindows, \w => w.windowCycle > 1))
 
-    stamp editor = JsonString "${readyWindows editor}:${length editor.editorWindows}:${editor.patchWindowSerial}:${editor.revision}:${editor.layoutRevision}:${editor.panX}:${editor.panY}:${editor.canvasZoom}:${editor.paletteTop}:${editor.selected}:${editor.source}:${editor.outlet}:${editor.wireDragging}:${editor.wireMonitor}:${editor.wireX}:${editor.wireY}:${editor.selectedCable}:${editor.message}:${editor.pluginPath}:${editor.pluginSerial}:${length editor.catalog}:${editor.note}:${editor.armedNote}:${editor.paletteDrag}:${editor.paletteShown}:${editor.instrumentShown}:${editor.detailsShown}:${TimelineView::pageIndex editor.page}:${editor.track}:${editor.patchTrack}:${editor.selectedNote}:${RollEdits::stamp editor.rollDrag}:${editor.rollBar}:${editor.playStart}:${editor.laneTop}:${editor.laneZoom}:${editor.laneStart}:${RoutingPicker::stamp editor}:${editor.songTicket}:${editor.keymap.name}:${editor.dial != DialIdle}:${editor.dialEntry}:${editor.dialOffset}:${editor.fineHeld}:${editor.songPath}:${length editor.song.tracks}:${editor.songWidth}:${editor.songHeight}"
+    stamp editor = JsonString "${readyWindows editor}:${length editor.editorWindows}:${editor.patchWindowSerial}:${editor.revision}:${editor.layoutRevision}:${editor.panX}:${editor.panY}:${editor.canvasZoom}:${editor.paletteTop}:${editor.selected}:${editor.source}:${editor.outlet}:${editor.wireDragging}:${editor.wireMonitor}:${editor.wireX}:${editor.wireY}:${editor.selectedCable}:${RoutingCanvas::stamp editor.mixFader}:${editor.message}:${editor.pluginPath}:${editor.pluginSerial}:${length editor.catalog}:${editor.note}:${editor.armedNote}:${editor.paletteDrag}:${editor.paletteShown}:${editor.instrumentShown}:${editor.panelTop}:${editor.detailsShown}:${TimelineView::pageIndex editor.page}:${editor.track}:${editor.patchTrack}:${editor.selectedNote}:${RollEdits::stamp editor.rollDrag}:${editor.rollBar}:${editor.playStart}:${editor.laneTop}:${editor.laneZoom}:${editor.laneStart}:${RoutingPicker::stamp editor}:${editor.songTicket}:${editor.keymap.name}:${editor.dial != DialIdle}:${editor.dialEntry}:${editor.dialOffset}:${editor.fineHeld}:${editor.songPath}:${length editor.song.tracks}:${editor.songWidth}:${editor.songHeight}"
 
     (** One coherent Signal rebuilds native and canvas controls after an accepted command. *)
     export regions (before, editor, frames, _) =

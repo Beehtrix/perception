@@ -1,0 +1,14 @@
+<div class="gallery-grid">
+  {% for film in site.films %}
+  {% if film.kind == kind %}
+  <figure class="blog-card" data-film="{{ film.id }}">
+    {% include "player.njk" %}
+    <figcaption class="blog-body">
+      <span class="card-tag">Film · {{ film.length }}</span>
+      <h3>{{ film.title }}</h3>
+      <p>{{ film.summary }}</p>
+    </figcaption>
+  </figure>
+  {% endif %}
+  {% endfor %}
+</div>

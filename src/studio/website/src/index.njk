@@ -1,27 +1,28 @@
 ---
 layout: base.njk
 title: ""
-description: "Perception is a modular synth studio, VST3 plug-in, and hardware synth factory with unlimited routing, granular and spectral engines, and mathematically proven DSP."
+description: "A modular synth DAW for sound designers and producers. Open any track as a patch, cable anything to anything, and hear exactly what you patched."
 ---
 
 <section class="hero grid-backdrop">
   <div class="shell">
     <div class="hero-header">
-      <p class="eyebrow">Modular DAW · VST3 Plug-In &amp; Host · Hardware Synth Factory</p>
+      <p class="eyebrow">Modular DAW for sound designers &amp; producers</p>
       <h1>Unlimited routing.<br>Proven DSP.</h1>
       <p class="hero-lead">
-        <strong>Perception Studio</strong> is a modular synth DAW, <strong>VST3 plug-in &amp; host</strong>,
-        and hardware synth factory — patch third-party VST3s as modules alongside granular, spectral,
-        and mathematically proven DSP.
+        <strong>Perception Studio</strong> is a DAW where every track opens as a modular patch.
+        What you patch is what you hear.
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="/learn/">Start learning</a>
+        <a class="btn btn-primary" href="/learn/">Start a tutorial</a>
         <a class="btn btn-ghost" href="/learn/modules/">Explore modules</a>
       </div>
     </div>
 
-    <div class="stage-switch" role="tablist" aria-label="Studio screenshots">
-      {% for view in site.views %}
+    {% set film = site.films | selectattr("featured") | first %}
+    {% set views = [{id: "demo", label: "Watch · " + film.length, caption: film.summary}].concat(site.views) %}
+    <div class="stage-switch" role="tablist" aria-label="Perception Studio tour">
+      {% for view in views %}
       <button
         type="button"
         class="view-tab"
@@ -35,7 +36,7 @@ description: "Perception is a modular synth studio, VST3 plug-in, and hardware s
     </div>
 
     <div class="studio-frame">
-      {% for view in site.views %}
+      {% for view in views %}
       <figure
         class="stage-panel"
         id="panel-{{ view.id }}"
@@ -44,24 +45,38 @@ description: "Perception is a modular synth studio, VST3 plug-in, and hardware s
         data-view-panel="{{ view.id }}"
         {% if not loop.first %}hidden{% endif %}
       >
+        {% if view.id == "demo" %}
+        {% include "player.njk" %}
+        {% else %}
+        {% for face in view.faces or [view] %}
         <button
           type="button"
           class="stage-trigger"
-          data-lightbox-src="{{ view.image }}"
-          data-lightbox-alt="{{ view.alt }}"
-          data-lightbox-title="Perception — {{ view.label }}"
+          {% if not loop.first %}hidden{% endif %}
+          data-lightbox-src="{{ face.image }}"
+          data-lightbox-alt="{{ face.alt }}"
+          data-lightbox-title="Perception — {{ face.label }}"
           data-lightbox-caption="{{ view.caption }}"
         >
           <img
-            src="{{ view.image }}"
-            alt="{{ view.alt }}"
+            src="{{ face.image }}"
+            alt="{{ face.alt }}"
             width="{{ view.width }}"
             height="{{ view.height }}"
-            {% if loop.first %}fetchpriority="high"{% else %}fetchpriority="low" loading="lazy"{% endif %}
+            fetchpriority="low"{% if not view.faces %} loading="lazy"{% endif %}
             decoding="async"
           >
         </button>
-        <figcaption class="stage-caption">{{ view.caption }}</figcaption>
+        {% endfor %}
+        {% endif %}
+        <figcaption class="stage-caption">
+          {% if view.faces %}
+          <span class="stage-faces">
+            {% for face in view.faces %}<button type="button" class="view-tab" data-face aria-pressed="{{ loop.first }}">{{ face.label }}</button>{% endfor %}
+          </span>
+          {% endif %}
+          {{ view.caption }}
+        </figcaption>
       </figure>
       {% endfor %}
     </div>
@@ -72,40 +87,35 @@ description: "Perception is a modular synth studio, VST3 plug-in, and hardware s
   <div class="shell">
     <div class="section-head">
       <h2>Built for sound designers</h2>
-      <p>Zero hidden processing. Every cable, grain cloud, and proof in plain sight.</p>
     </div>
 
     <div class="pillar-grid">
       <article class="card">
-        <span class="card-tag">Unlimited Routing</span>
-        <h3>Patch any outlet to any bus</h3>
+        <span class="card-tag">Routing</span>
+        <h3>Cable anything to anything</h3>
         <p>
-          Tap internal module outlets straight into sidechained stereo buses, nest groups with
-          cycle detection, modulate filters at audio rate, and drive voices with formula melodies.
+          One track to many buses, buses into buses. Every cable has its own level.
         </p>
       </article>
       <article class="card">
-        <span class="card-tag is-monitor">Mathematically Proven DSP</span>
-        <h3>Machine-checked synthesis math</h3>
+        <span class="card-tag is-mod">Sound design</span>
+        <h3>Strings, bells, grains and spectra</h3>
         <p>
-          Waveguides, weighted overlap-add, allpass magnitude, radix-2 FFT, and antiderivative
-          anti-aliasing carry Lean proofs verified in CI.
+          Bow, strike, stretch or morph, then play the patch from knobs.
         </p>
       </article>
       <article class="card">
-        <span class="card-tag is-mod">Hardware Synth Factory</span>
-        <h3>From desktop patch to hardware box</h3>
+        <span class="card-tag is-monitor">Clean sound</span>
+        <h3>Nothing behind your back</h3>
         <p>
-          Bind macros to a typed device profile — pedal, desktop synth, or Raspberry Pi 5 + HAT —
-          and run the exact same engine on real-time Linux hardware.
+          No hidden limiter, no secret gain.
         </p>
       </article>
       <article class="card">
-        <span class="card-tag">DAW + VST3 · Granular &amp; Spectral</span>
-        <h3>Standalone studio or VST3 plug-in</h3>
+        <span class="card-tag">VST3</span>
+        <h3>Bring your own plug-ins</h3>
         <p>
-          Run standalone or load Perception as a VST3 inside Ableton, Reaper, or Bitwig — packed
-          with 16-voice WAV grain clouds, FFT pitch shifting, and isolated VST3 hosting.
+          VST3s sit in a patch like any module. If one crashes, your song survives.
         </p>
       </article>
     </div>
@@ -115,39 +125,24 @@ description: "Perception is a modular synth studio, VST3 plug-in, and hardware s
 <section class="section">
   <div class="shell">
     <div class="section-head">
-      <h2>Engineering blog</h2>
-      <p>Deep dives on modular routing, Lean DSP proofs, and hardware profiles.</p>
+      <h2>Make better sounds</h2>
+      <p>Real settings from real songs. <a href="/blog/">All posts →</a></p>
     </div>
 
-    <div class="blog-grid">
-      {% for post in site.posts %}
-      <a class="blog-card" href="{{ post.url }}">
-        <div class="blog-cover">
-          <img src="{{ post.image }}" alt="{{ post.alt }}" loading="lazy" decoding="async">
-        </div>
-        <div class="blog-body">
-          <div class="blog-meta">
-            <span class="card-tag">{{ post.tag }}</span>
-            <span>{{ post.date }}</span>
-          </div>
-          <h3>{{ post.title }}</h3>
-          <p>{{ post.summary }}</p>
-        </div>
-      </a>
-      {% endfor %}
-    </div>
+    {% set posts = (collections.post | reverse).slice(0, 3) %}
+    {% include "posts.njk" %}
   </div>
 </section>
 
 <section class="section">
   <div class="shell">
     <div class="section-head">
-      <h2>Real studio captures</h2>
-      <p>Live signal graphs from hand-composed tracks. <a href="/learn/tracks/" style="color:var(--signal); text-decoration:none;">Explore example tracks →</a></p>
+      <h2>Every patch gets its own panel</h2>
+      <p><a href="/learn/tracks/" style="color:var(--signal); text-decoration:none;">Example tracks →</a></p>
     </div>
 
     <div class="gallery-grid">
-      {% for shot in site.gallery.slice(0, 3) %}
+      {% for shot in site.gallery.slice(6, 9) %}
       <article class="shot-card">
         <button
           type="button"

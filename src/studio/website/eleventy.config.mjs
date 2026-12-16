@@ -2,10 +2,13 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { HtmlBasePlugin } from "@11ty/eleventy";
+import temml from "temml";
+import FORMULAS from "./src/_data/formulas.js";
 
 const SITE_ROOT = path.resolve(import.meta.dirname, "src");
 const SITE = JSON.parse(fs.readFileSync(path.join(SITE_ROOT, "_data/site.json"), "utf8"));
-const SHOTS = new Set([SITE.socialImage, ...[...SITE.views, ...SITE.gallery].map((shot) => shot.image)].map((url) => path.basename(url)));
+const POSTS = fs.globSync("blog/*.md", { cwd: SITE_ROOT }).map((post) => fs.readFileSync(path.join(SITE_ROOT, post), "utf8"));
+const SHOTS = new Set([...JSON.stringify(SITE).matchAll(/\/screens\/([\w-]+\.png)/g), ...POSTS.join().matchAll(/\/screens\/([\w-]+\.png)/g)].map((shot) => shot[1]));
 
 function contentHash(assetPath) {
   const fullPath = path.join(SITE_ROOT, assetPath.replace(/^\/+/, ""));
@@ -32,25 +35,13 @@ export default function (eleventyConfig) {
     return hash ? `${assetPath}?v=${hash}` : assetPath;
   });
 
-  // Build-time syntax highlighting (JSON & code blocks) using Perception tokens.
-  eleventyConfig.addFilter("highlightJson", (code) => {
-    const escaped = String(code)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-    return escaped.replace(
-      /(&quot;|")([^"]*)\1(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?=[,\s}\]])|[{}[\]:,]/g,
-      (match, quote, _inner, isKey, keyword) => {
-        if (isKey) {
-          const idx = match.lastIndexOf(":");
-          return `<span class="tok-key">${match.slice(0, idx)}</span><span class="tok-punct">:</span>`;
-        }
-        if (quote) return `<span class="tok-str">${match}</span>`;
-        if (keyword) return `<span class="tok-kw">${match}</span>`;
-        if (/^-?\d/.test(match)) return `<span class="tok-num">${match}</span>`;
-        return `<span class="tok-punct">${match}</span>`;
-      }
-    );
+  // A module's formula as MathML, then what its symbols mean.
+  eleventyConfig.addFilter("formula", (kind) => {
+    if (!FORMULAS[kind]) throw new Error(`No formula for ${kind} in src/_data/formulas.js`);
+    const [lines, where] = FORMULAS[kind];
+    const math = (tex) => temml.renderToString(tex, { displayMode: true, throwOnError: true, strict: true });
+    const maths = lines.map((line) => `<div>${line.split("\\qquad").map(math).join("")}</div>`);
+    return `<div class="formula" tabindex="0">${maths.join("")}</div><p>${where}</p>`;
   });
 
   return {

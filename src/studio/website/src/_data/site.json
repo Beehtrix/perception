@@ -4,8 +4,8 @@
   "url": "https://perceptionsynth.studio",
   "socialImage": "/screens/timeline-codex.png",
   "socialImageAlt": "Perception Studio timeline with a 17-track arrangement, piano roll, velocities and track inspector",
-  "tagline": "Modular synth DAW, VST3 plug-in & host, and hardware synth factory.",
-  "description": "Perception Studio: modular synth DAW, VST3 plug-in and host (patch third-party VST3s as modules), granular and spectral engines, mathematically proven DSP, and hardware synth factory.",
+  "tagline": "Modular synth DAW for sound designers and producers.",
+  "description": "Perception Studio is a modular synth DAW: open any track as a patch, cable anything to anything, host VST3 plug-ins, and hear exactly what you patched.",
   "sampleRate": "48 kHz",
   "channels": "DAW + VST3",
   "nav": [
@@ -18,24 +18,29 @@
       "href": "/learn/",
       "children": [
         {
-          "label": "Tutorials & Videos",
+          "label": "Tutorials",
           "href": "/learn/",
-          "desc": "Guides and walkthroughs"
+          "desc": "Make a sound, step by step"
+        },
+        {
+          "label": "Reference",
+          "href": "/learn/reference/",
+          "desc": "Look up modules, songs and sound"
         },
         {
           "label": "Modules",
           "href": "/learn/modules/",
-          "desc": "70+ DSP modules & voices"
+          "desc": "Oscillators, strings, grains, effects"
         },
         {
-          "label": "Proofs & Hardware",
-          "href": "/learn/proofs/",
-          "desc": "Lean DSP proofs & hardware factory"
-        },
-        {
-          "label": "Example Tracks",
+          "label": "Example tracks",
           "href": "/learn/tracks/",
-          "desc": "Hand-composed projects & routing"
+          "desc": "How two songs are built"
+        },
+        {
+          "label": "Clean sound",
+          "href": "/learn/proofs/",
+          "desc": "No hidden processing, and how we know"
         }
       ]
     },
@@ -46,12 +51,23 @@
   ],
   "films": [
     {
+      "id": "perception-instrument",
+      "title": "Play a patch from its instrument panel",
+      "length": "0:51",
+      "width": 1920,
+      "height": 1080,
+      "summary": "Follow Airlock Nine on the timeline, then hear the Melt Lead patch change as you turn Cutoff, Bend and Growl.",
+      "kind": "tutorial",
+      "featured": true
+    },
+    {
       "id": "perception-studio-tour",
-      "title": "Every voice is Osprey synthesis",
+      "title": "Inside a 17-track song",
       "length": "1:21",
       "width": 1920,
       "height": 1114,
-      "summary": "A 17-track song opens on macOS; each voice's patch opens in turn and plays on its own (additive partials, FM, a modal bell, a bowed waveguide, a struck drum), then the Mix page, then two bars render with @osprey/synth and play."
+      "summary": "Hear each voice on its own, then the mix.",
+      "kind": "reference"
     },
     {
       "id": "perception-studio-editing",
@@ -59,7 +75,8 @@
       "length": "0:57",
       "width": 1920,
       "height": 1312,
-      "summary": "Change a note's velocity and a reverb send, wire a Delay into a patch, send into the side-chained bus, then render the edited bars and listen."
+      "summary": "Edit a note, patch in a Delay, duck a bus and render. Filmed before cables replaced the send page.",
+      "kind": "tutorial"
     },
     {
       "id": "osprey-light-orchestra",
@@ -67,34 +84,15 @@
       "length": "1:15",
       "width": 1920,
       "height": 1080,
-      "summary": "The Mac app makes the sound and any phone on the same network becomes the instrument: slide the ribbon to play, put more fingers down for chords, pick an instrument and shape echo or reverb."
-    }
-  ],
-  "tutorials": [
-    {
-      "tag": "Tutorial · 6 min",
-      "title": "Build your first waveguide pluck & sidechain bus",
-      "summary": "Wire an exciter, strike comb, waveguide string, and modulated lowpass, then tap an internal outlet into a kick-keyed stereo bus.",
-      "href": "/learn/modules/"
-    },
-    {
-      "tag": "Guide · 8 min",
-      "title": "16-voice granular clouds & formant-preserving FFT pitch",
-      "summary": "Load a 48 kHz WAV into grainCloud, sweep reverse playback rate and jitter, and blend a fifth with the spectral pitch shifter.",
-      "href": "/learn/tracks/"
-    },
-    {
-      "tag": "Guide · 5 min",
-      "title": "Drop Perception Studio into Ableton & Reaper as a VST3",
-      "summary": "Load Perception as an instrument or effect plug-in, map macro controls, and flash the exact same patch to a hardware pedal profile.",
-      "href": "/learn/proofs/"
+      "summary": "Play the Mac's sounds from any phone on the same network.",
+      "kind": "tutorial"
     }
   ],
   "views": [
     {
       "id": "timeline",
       "label": "Timeline",
-      "caption": "Timeline — 17 tracks, song overview, piano roll with velocity lane, and track inspector.",
+      "caption": "The whole song, with the piano roll below.",
       "image": "/screens/timeline-codex.png",
       "width": 1152,
       "height": 756,
@@ -103,55 +101,30 @@
     {
       "id": "patch",
       "label": "Track patch",
-      "caption": "Every track opens its own patch window: add any module, wire audio and modulation cables, zoom and pan.",
-      "image": "/screens/phosphor-drift-patch.png",
+      "caption": "Cable the patch, then play it on knobs.",
       "width": 1200,
       "height": 800,
-      "alt": "Perception track patch window with a grain cloud, filter and LFO joined by audio and modulation cables, an Add module button, and zoom controls"
+      "faces": [
+        {
+          "label": "Patch",
+          "image": "/screens/phosphor-drift-patch.png",
+          "alt": "Tail ghosts as a patch: a grain cloud, filter and LFO joined by audio and modulation cables"
+        },
+        {
+          "label": "Instrument",
+          "image": "/screens/phosphor-drift-instrument.png",
+          "alt": "Tail ghosts as an instrument: a front panel with nine knobs, from Haunt and Speed to Drift and Width"
+        }
+      ]
     },
     {
       "id": "mix",
-      "label": "Bus routing",
-      "caption": "Gain, pan and output for every track, with the selected track's signal flow through its stereo bus to Master.",
+      "label": "Routing",
+      "caption": "Drag a cable to connect. Drag its badge to set the level.",
       "image": "/screens/mix-codex.png",
       "width": 1152,
       "height": 756,
-      "alt": "Perception Bus Routing view showing the track routing table, signal flow graph, and Bus Inspector"
-    }
-  ],
-  "posts": [
-    {
-      "slug": "unlimited-routing",
-      "url": "/blog/unlimited-routing/",
-      "title": "Unlimited Signal Routing: Tapping Any Outlet Into Any Bus",
-      "date": "2026-11-24",
-      "readTime": "4 min read",
-      "tag": "Routing",
-      "image": "/assets/blog-routing.jpg",
-      "alt": "Dark indigo modular synth patch bay with glowing orange signal cables and lavender modulation arcs",
-      "summary": "Why fixed channel strips choke sound design — and how Perception lets you tap internal module outlets straight into sidechained stereo buses."
-    },
-    {
-      "slug": "proven-dsp",
-      "url": "/blog/proven-dsp/",
-      "title": "Mathematically Proven DSP: Machine-Checked Waveguides & FFTs",
-      "date": "2026-11-18",
-      "readTime": "5 min read",
-      "tag": "DSP Proofs",
-      "image": "/assets/blog-proofs.jpg",
-      "alt": "Precision dark indigo oscilloscope grid with cyan harmonic spectra and glowing orange traveling wave curves",
-      "summary": "From allpass unit magnitude to weighted overlap-add and antiderivative anti-aliasing: every core formula carries a Lean proof that fails if mutated."
-    },
-    {
-      "slug": "hardware-synth-factory",
-      "url": "/blog/hardware-synth-factory/",
-      "title": "From Patch to Pedal: Perception as a Hardware Synth Factory",
-      "date": "2026-11-11",
-      "readTime": "4 min read",
-      "tag": "Hardware",
-      "image": "/assets/blog-hardware.svg",
-      "alt": "Matte dark-indigo desktop synthesizer hardware box with glowing orange rotary encoders and cyan OLED waveform display",
-      "summary": "Bind your modular patch to a typed hardware profile and run the exact same DSP engine on a dedicated Raspberry Pi 5 pedal or desktop synth."
+      "alt": "Perception Routing page with tracks on the left, buses in the middle and Master on the right, joined by cables"
     }
   ],
   "gallery": [
@@ -159,37 +132,55 @@
       "title": "Silt Relay — Timeline",
       "tag": "Timeline",
       "image": "/screens/silt-relay-timeline.png",
-      "caption": "19 tracks over 18 bars at 138 BPM, with the selected track in the piano roll."
+      "caption": "19 tracks, 18 bars, 138 BPM."
     },
     {
-      "title": "Silt Relay — Bus Routing",
+      "title": "Silt Relay — Routing",
       "tag": "Buses",
       "image": "/screens/silt-relay-mix.png",
-      "caption": "Undertow, Objects and Pin bed buses gather 16 of the 19 tracks on the way to Master."
+      "caption": "Three buses gather 16 of the 19 tracks."
     },
     {
       "title": "Pressure Kick — Instrument",
       "tag": "Instrument",
       "image": "/screens/silt-relay-instrument.png",
-      "caption": "The kick's patch played from a front panel: noise colour, strength and excitation."
+      "caption": "The kick's patch, on knobs."
     },
     {
       "title": "Cello — Instrument",
       "tag": "Instrument",
       "image": "/screens/instrument-codex-cello.png",
-      "caption": "Bow position, pressure and velocity of a bowed-string patch, on knobs."
+      "caption": "Bow pressure, position and speed, on knobs."
     },
     {
       "title": "Tablepad — Patch",
       "tag": "Track patch",
       "image": "/screens/patch-codex.png",
-      "caption": "Wavetable into filter into gain, every cable in plain sight."
+      "caption": "Wavetable, filter, gain."
     },
     {
       "title": "A New Bus",
       "tag": "Buses",
       "image": "/screens/mix-created-bus.png",
-      "caption": "Tablepad routed to a new drums bus, with its whole path to Master drawn."
+      "caption": "Tablepad routed to a new drums bus."
+    },
+    {
+      "title": "Subduction",
+      "tag": "Instrument",
+      "image": "/screens/feral-circuits-instrument.png",
+      "caption": "Growl, Fold, Squelch, Wobble and seven more."
+    },
+    {
+      "title": "Wire",
+      "tag": "Instrument",
+      "image": "/screens/elise-motif-instrument.png",
+      "caption": "Eight knobs and a Pick switch for one struck string."
+    },
+    {
+      "title": "808",
+      "tag": "Instrument",
+      "image": "/screens/violet-static-instrument.png",
+      "caption": "Two knobs: Tune and Boom."
     }
   ],
   "moduleTags": [
@@ -274,10 +265,9 @@
       "kind": "PatchInstrument",
       "category": "instrument",
       "tags": "instrument",
-      "summary": "Per-note modular DSP graph with Constant, Pitched, and Struck followers.",
+      "summary": "Your own patch, with dials that can follow pitch and velocity.",
       "controls": "Unlimited nodes & cables · attack · release · VST3 nodes",
-      "ports": "MIDI In → Arbitrary DSP Graph → Mono / Stereo Out + Parallel Bus Sends",
-      "details": "Wire any of Perception Studio's 55+ typed DSP components and isolated VST3 workers into a per-note signal graph. Parameters can hold constant values, track note frequency (Pitched), or scale with velocity (Struck)."
+      "ports": "MIDI In → Your patch → Mono / Stereo Out"
     },
     {
       "kind": "PluckInstrument",
@@ -285,8 +275,7 @@
       "tags": "instrument physical",
       "summary": "Waveguide string excited by a single-period noise burst, damped on release.",
       "controls": "brightness (0–1) · decay (s)",
-      "ports": "Exciter → Waveguide → Audio Out",
-      "details": "Models a plucked string with a fractional-delay waveguide backed by travelingWavePropagation. Released notes damp cleanly to a 0.12 s decay and ring 0.3 s past the gate."
+      "ports": "Exciter → Waveguide → Audio Out"
     },
     {
       "kind": "BowInstrument",
@@ -294,8 +283,7 @@
       "tags": "instrument physical",
       "summary": "Bowed string model with gated bow velocity and fading 5.4 Hz vibrato.",
       "controls": "pressure · brightness · vibrato (0–0.02)",
-      "ports": "Gate → BowedStrings → Audio Out",
-      "details": "Continuous stick-slip physical string with 80 ms attack / 100 ms release bow velocity envelopes and natural 5.4 Hz vibrato fade-in."
+      "ports": "Gate → BowedStrings → Audio Out"
     },
     {
       "kind": "BellInstrument",
@@ -303,8 +291,7 @@
       "tags": "instrument physical",
       "summary": "Eight coupled modal resonators tuned to harmonic bell ratios.",
       "controls": "decay (s) · brightness (0–1)",
-      "ports": "Impulse → ModalBank (8 modes) → Audio Out",
-      "details": "Single-impulse excitation driving eight resonant bell modes that ring naturally for the full decay duration regardless of note gate length."
+      "ports": "Impulse → ModalBank (8 modes) → Audio Out"
     },
     {
       "kind": "MalletInstrument",
@@ -312,8 +299,7 @@
       "tags": "instrument physical",
       "summary": "Eight bar-mode resonators for marimba, vibraphone, and metallic percussion.",
       "controls": "decay (s) · brightness (0–1)",
-      "ports": "Impulse → ModalBank (bar ratios) → Audio Out",
-      "details": "Tuned to physical bar-mode overtone ratios for wooden marimba, metallic vibraphone, and percussive chimes."
+      "ports": "Impulse → ModalBank (bar ratios) → Audio Out"
     },
     {
       "kind": "OperatorInstrument",
@@ -321,8 +307,7 @@
       "tags": "instrument oscillator",
       "summary": "Dual detuned phase-distortion operators with smooth sine bloom.",
       "controls": "breakpoint · feedback · attack · release · bloom · detune",
-      "ports": "2× PhaseOperators → Stereo Out",
-      "details": "Two phase-distortion oscillators detuned symmetrically in cents whose breakpoint eases smoothly toward a pure sine over the bloom duration."
+      "ports": "2× PhaseOperators → Stereo Out"
     },
     {
       "kind": "DrumInstrument",
@@ -330,8 +315,7 @@
       "tags": "instrument",
       "summary": "Parametric TR-808/909 kick, dual-body HPF snare, and 6-oscillator metallic hi-hat.",
       "controls": "sweep · noise · colour · decay",
-      "ports": "DrumSynths (Kick / Snare / Hat) → Audio Out",
-      "details": "Pitch-swept 808 kick with beater click and saturation, a membrane-plus-high-passed-noise snare and a six-oscillator inharmonic hi-hat, all deterministic."
+      "ports": "DrumSynths (Kick / Snare / Hat) → Audio Out"
     },
     {
       "kind": "AcidSynths",
@@ -339,8 +323,7 @@
       "tags": "instrument oscillator filter",
       "summary": "TB-303 acid bassline voice: slide, accent squelch and acid overdrive.",
       "controls": "cutoffHz · resonance · envMod · decay · accent · slide · drive",
-      "ports": "Step Pattern → PolyBLEP Saw/Square → 4-Pole ZDF Ladder → Overdrive → Out",
-      "details": "PolyBLEP saw or square, constant-time RC slide portamento, accent-boosted filter-envelope decay into the ZDF ladder, then asymmetric overdrive."
+      "ports": "Step Pattern → PolyBLEP Saw/Square → 4-Pole ZDF Ladder → Overdrive → Out"
     },
     {
       "kind": "StringVoices",
@@ -348,8 +331,7 @@
       "tags": "instrument physical",
       "summary": "Polyphonic waveguide strings with release tails and explicit voice stealing.",
       "controls": "voices · pitch · decay · brightness · release",
-      "ports": "MIDI Notes → N× Waveguide Strings → Audio Out",
-      "details": "Each held note owns a waveguide string; released strings ring out their tail and the oldest voice is stolen when the pool is full."
+      "ports": "MIDI Notes → N× Waveguide Strings → Audio Out"
     },
     {
       "kind": "Oscillator",
@@ -357,8 +339,7 @@
       "tags": "oscillator",
       "summary": "Band-limited PolyBLEP sine, triangle, saw and pulse with exact closed-form phase.",
       "controls": "frequency · waveform · pulse width · level",
-      "ports": "Pitch → Phase → PolyBLEP Shape → Audio Out",
-      "details": "Phase is computed as wrap(p0 + i·step) per block, proven drift-free in Osprey's proof kernel; saw and pulse use PolyBLEP, triangle uses PolyBLAMP."
+      "ports": "Pitch → Phase → PolyBLEP Shape → Audio Out"
     },
     {
       "kind": "SuperOscillators",
@@ -366,8 +347,7 @@
       "tags": "oscillator routing",
       "summary": "1–9 voice PolyBLEP stereo unison supersaw with constant-power panning and sub anchor.",
       "controls": "waveform · voices (1–9) · detune (cents) · stereoWidth · subLevel",
-      "ports": "Pitch → PolyBLEP Unison + Sub → Stereo Out",
-      "details": "Generates antialiasing-corrected Saw, Pulse, Triangle, and Sine unison stacks normalized for constant power across voice counts, with equal-power stereo spread and a phase-locked mono sub-octave anchor."
+      "ports": "Pitch → PolyBLEP Unison + Sub → Stereo Out"
     },
     {
       "kind": "FmSynths",
@@ -375,8 +355,7 @@
       "tags": "oscillator instrument",
       "summary": "4-operator DX7/TX81Z-style FM synthesizer with 8 algorithms and stabilized self-feedback.",
       "controls": "algorithm (8) · ratio · detune · level · index · feedback",
-      "ports": "4× Phase-Mod Operators → Audio Out",
-      "details": "Classic 4-operator FM routing (Stack, Tree, Branch, Parallel Pairs, Fan, Triple Stack, Single Mod, Additive) with 2-sample averaged self-feedback and built-in electric piano and metallic bell presets."
+      "ports": "4× Phase-Mod Operators → Audio Out"
     },
     {
       "kind": "Wavetable",
@@ -384,8 +363,7 @@
       "tags": "oscillator",
       "summary": "Mip-mapped wavetable oscillator; every octave level is exactly band-limited.",
       "controls": "pitch · table position · level · phase",
-      "ports": "Pitch / Position / Amplitude / Phase → Table Lookup → Audio Out",
-      "details": "Spectra become octave mip levels, so scanning the table never aliases; position, pitch, amplitude and phase all accept control inlets."
+      "ports": "Pitch / Position / Amplitude / Phase → Table Lookup → Audio Out"
     },
     {
       "kind": "Additive",
@@ -393,8 +371,7 @@
       "tags": "oscillator",
       "summary": "Up to 64 partials with tilt, odd/even balance, inharmonicity and stretch.",
       "controls": "partials (0–64) · tilt · parity · decay · damping · inharmonicity · stretch",
-      "ports": "Pitch → Partial Bank → Audio Out",
-      "details": "Bounded additive partial banks with independent ratios, gains, decays and phases; inharmonicity B and a stretch exponent bend partials toward piano and bell spectra."
+      "ports": "Pitch → Partial Bank → Audio Out"
     },
     {
       "kind": "PhaseOperator",
@@ -402,8 +379,7 @@
       "tags": "oscillator",
       "summary": "Phase distortion, PM and windowed PM operator with dual pulses and self feedback.",
       "controls": "shape (plain/PD/PM/WPPM) · breakpoint · index · ratio · depth · spread · feedback · 2× oversampling",
-      "ports": "Modulation + Sync In → Phase Shaper → Carrier → Audio Out",
-      "details": "Phase generation, shaping and carrier lookup are separate composable steps; optional 2× oversampling costs 7.5 samples of latency."
+      "ports": "Modulation + Sync In → Phase Shaper → Carrier → Audio Out"
     },
     {
       "kind": "MidiOscillator",
@@ -411,8 +387,7 @@
       "tags": "oscillator midi",
       "summary": "Connected MIDI owns pitch, velocity and gate at exact sample offsets.",
       "controls": "waveform · level",
-      "ports": "MIDI Notes → Sample-Accurate Pitch & Gate → Audio Out",
-      "details": "Connected MIDI owns pitch, velocity and gate at exact sample offsets."
+      "ports": "MIDI Notes → Sample-Accurate Pitch & Gate → Audio Out"
     },
     {
       "kind": "SamplePlayer",
@@ -420,8 +395,7 @@
       "tags": "oscillator",
       "summary": "Plays an imported WAV at any speed from 0.01× to 32×.",
       "controls": "rate (0.01–32×) · level",
-      "ports": "WAV Source → Interpolated Playback → Audio Out",
-      "details": "Plays an imported WAV at any speed from 0.01× to 32×."
+      "ports": "WAV Source → Interpolated Playback → Audio Out"
     },
     {
       "kind": "GrainCloud",
@@ -429,8 +403,7 @@
       "tags": "granular",
       "summary": "16-voice stereo granular instrument with WAV import, freeze, and reverse.",
       "controls": "position · rate (-4×..4×) · duration · period · jitter · pan · spreads · window",
-      "ports": "WAV Source (8–192 kHz, ≤ 8 MiB) → Stereo Out",
-      "details": "Imports little-endian RIFF/WAVE files (8/16/24/32-bit PCM or float32), averages to mono with middle C root, and spawns up to 16 overlapping grains. Zero rate freezes position; negative rate plays in reverse."
+      "ports": "WAV Source (8–192 kHz, ≤ 8 MiB) → Stereo Out"
     },
     {
       "kind": "GranularDelays",
@@ -438,8 +411,7 @@
       "tags": "granular space",
       "summary": "4-grain stereo pitch-cloud delay with ±12 st shift, reverse grains, spray, and freeze.",
       "controls": "grainMs · pitchSemitones · reverse · sprayMs · feedback · stereoSpread · freeze",
-      "ports": "Stereo In → 4× Overlapping Hann Pitch Grains → Stereo Cloud Out",
-      "details": "Streams four overlapping Hann-windowed grains over a live stereo ring buffer with octave pitch shifting, backwards playback clouds, deterministic spray scatter, stereo spread, and infinite buffer freeze."
+      "ports": "Stereo In → 4× Overlapping Hann Pitch Grains → Stereo Cloud Out"
     },
     {
       "kind": "Spectral",
@@ -447,8 +419,7 @@
       "tags": "spectral",
       "summary": "STFT processor: freeze, band pass, bin shift, smear, morph and pitch shift.",
       "controls": "transform · hold · band low/high · shift (bins) · amount · semitones · cents · keepFormants · morphMode · mix",
-      "ports": "Audio In (+ Side Source) → Hann STFT → Transform → Overlap-Add → Audio Out",
-      "details": "Streaming STFT with Hann analysis and synthesis; the morph modes blend, impose the side input's envelope or swap partials."
+      "ports": "Audio In (+ Side Source) → Hann STFT → Transform → Overlap-Add → Audio Out"
     },
     {
       "kind": "PitchShifter",
@@ -456,8 +427,7 @@
       "tags": "spectral",
       "summary": "Formant-preserving phase-vocoder pitch shift, ±12 semitones plus cents.",
       "controls": "semitones · cents · keepFormants · mix",
-      "ports": "Audio In → Phase Vocoder → Audio Out",
-      "details": "Formant-preserving phase-vocoder pitch shift, ±12 semitones plus cents."
+      "ports": "Audio In → Phase Vocoder → Audio Out"
     },
     {
       "kind": "Vocoders",
@@ -465,8 +435,7 @@
       "tags": "spectral modfx",
       "summary": "4–24 band channel vocoder with formant shifting and sibilance pass-through.",
       "controls": "bands (4–24) · formantShift · sibilanceMix · attack · release",
-      "ports": "Carrier + Modulator → Analysis/Synthesis Filterbanks → Audio Out",
-      "details": "4–24 band channel vocoder with formant shifting and sibilance pass-through."
+      "ports": "Carrier + Modulator → Analysis/Synthesis Filterbanks → Audio Out"
     },
     {
       "kind": "AutoTune",
@@ -474,8 +443,7 @@
       "tags": "spectral analysis",
       "summary": "YIN-tracked, scale or timeline-guided pitch correction on a phase vocoder.",
       "controls": "scale · strength · deadzoneCents · speed · minHz · maxHz",
-      "ports": "Audio In → YIN Tracker → Quantizer → Phase Vocoder → Audio Out",
-      "details": "Composes PitchTrackers with spectral pitch shifting and declares its latency so the host compensates."
+      "ports": "Audio In → YIN Tracker → Quantizer → Phase Vocoder → Audio Out"
     },
     {
       "kind": "Exciter",
@@ -483,8 +451,7 @@
       "tags": "physical",
       "summary": "Deterministic impulse or coloured-noise bursts that strike physical models.",
       "controls": "strength · burst length · repeat interval · excitation (impulse ↔ noise) · colour",
-      "ports": "Seed → Burst Generator → Audio Out",
-      "details": "Deterministic impulse or coloured-noise bursts that strike physical models."
+      "ports": "Seed → Burst Generator → Audio Out"
     },
     {
       "kind": "Resonator",
@@ -492,8 +459,7 @@
       "tags": "physical filter",
       "summary": "Two-pole damped resonator, band-pass peak or struck response.",
       "controls": "frequency · decay (T60) · level · response",
-      "ports": "Audio In → 2-Pole Resonator → Audio Out",
-      "details": "Two-pole damped resonator, band-pass peak or struck response."
+      "ports": "Audio In → 2-Pole Resonator → Audio Out"
     },
     {
       "kind": "ModalBank",
@@ -501,8 +467,7 @@
       "tags": "physical",
       "summary": "Up to 8 modes with string, bar, membrane or bell ratios and a strike position.",
       "controls": "body · modes (1–8) · fundamental · decay · brightness · strike position",
-      "ports": "Excitation → Parallel Modal Resonators → Audio Out",
-      "details": "Up to 8 modes with string, bar, membrane or bell ratios and a strike position."
+      "ports": "Excitation → Parallel Modal Resonators → Audio Out"
     },
     {
       "kind": "Waveguide",
@@ -510,8 +475,7 @@
       "tags": "physical",
       "summary": "Single-delay-loop string: delay line, loss filter and allpass dispersion.",
       "controls": "pitch · decay · brightness · dispersion · pickup position",
-      "ports": "Excitation → Delay Loop + Loss + Allpass → Audio Out",
-      "details": "Single-delay-loop string: delay line, loss filter and allpass dispersion."
+      "ports": "Excitation → Delay Loop + Loss + Allpass → Audio Out"
     },
     {
       "kind": "BowedStrings",
@@ -519,8 +483,7 @@
       "tags": "physical",
       "summary": "Bowed string: two delay segments, inverting ends and a bow friction table.",
       "controls": "pitch · decay · brightness · bow position · pressure · velocity",
-      "ports": "Bow → Friction Junction → Two Delay Segments → Audio Out",
-      "details": "Bowed string: two delay segments, inverting ends and a bow friction table."
+      "ports": "Bow → Friction Junction → Two Delay Segments → Audio Out"
     },
     {
       "kind": "StrikeComb",
@@ -528,8 +491,7 @@
       "tags": "physical filter",
       "summary": "Strike position as a feed-forward comb on the excitation.",
       "controls": "string pitch · strike position",
-      "ports": "Excitation → Feed-Forward Comb → Audio Out",
-      "details": "Strike position as a feed-forward comb on the excitation."
+      "ports": "Excitation → Feed-Forward Comb → Audio Out"
     },
     {
       "kind": "Meshes",
@@ -537,8 +499,7 @@
       "tags": "physical",
       "summary": "Finite-difference membrane, bounded and explicitly stable.",
       "controls": "width · height · courant · decay · excite X/Y · pick X/Y",
-      "ports": "Excitation → 2-D Wave Mesh → Pickup → Audio Out",
-      "details": "Finite-difference membrane, bounded and explicitly stable."
+      "ports": "Excitation → 2-D Wave Mesh → Pickup → Audio Out"
     },
     {
       "kind": "CombFilters",
@@ -546,8 +507,7 @@
       "tags": "physical filter",
       "summary": "Tuned Karplus-Strong comb and 6-voice stereo sympathetic resonator bank.",
       "controls": "frequencies (1–6) · feedback (-0.98..0.98) · damping · stereoSpread · mix",
-      "ports": "Audio In → Fractional Delay Bank → Stereo Out",
-      "details": "Positive feedback rings at exact fundamental pitch like plucked strings; negative feedback produces hollow odd-harmonic pipe resonance one octave lower. Sympathetic banks fan tuned chords across stereo."
+      "ports": "Audio In → Fractional Delay Bank → Stereo Out"
     },
     {
       "kind": "LossFilter",
@@ -555,8 +515,7 @@
       "tags": "physical filter",
       "summary": "Frequency-dependent loop loss, independent of any delay line.",
       "controls": "loss gain · brightness",
-      "ports": "Audio In → 1-Pole Loss → Audio Out",
-      "details": "Frequency-dependent loop loss, independent of any delay line."
+      "ports": "Audio In → 1-Pole Loss → Audio Out"
     },
     {
       "kind": "Allpass",
@@ -564,8 +523,7 @@
       "tags": "physical filter",
       "summary": "First-order allpass dispersion: unity magnitude, frequency-dependent delay.",
       "controls": "coefficient (-0.95..0.95)",
-      "ports": "Audio In → 1st-Order Allpass → Audio Out",
-      "details": "First-order allpass dispersion: unity magnitude, frequency-dependent delay."
+      "ports": "Audio In → 1st-Order Allpass → Audio Out"
     },
     {
       "kind": "FractionalDelay",
@@ -573,8 +531,7 @@
       "tags": "physical space",
       "summary": "Interpolated delay line shared by waveguides and graph nodes.",
       "controls": "delay (samples) · capacity",
-      "ports": "Audio In → Fractional Delay Line → Audio Out",
-      "details": "Interpolated delay line shared by waveguides and graph nodes."
+      "ports": "Audio In → Fractional Delay Line → Audio Out"
     },
     {
       "kind": "Filter",
@@ -582,8 +539,7 @@
       "tags": "filter",
       "summary": "Trapezoidal state-variable low-pass, with an LFO-modulated variant.",
       "controls": "cutoff · resonance (Q 0.1–20) · cutoff modulation",
-      "ports": "Audio In (+ Modulation) → TPT SVF → Audio Out",
-      "details": "Zavalishin topology-preserving transform with explicit integrator memory; stable under audio-rate cutoff changes."
+      "ports": "Audio In (+ Modulation) → TPT SVF → Audio Out"
     },
     {
       "kind": "LadderFilters",
@@ -591,8 +547,7 @@
       "tags": "filter distortion",
       "summary": "Zero-delay-feedback 4-pole transistor ladder with self-oscillation and bass comp.",
       "controls": "cutoff · resonance (0–4.5) · drive · bassComp · mode (LP24/LP12/BP24/HP24)",
-      "ports": "Audio In (+ Audio-Rate Cutoff FM) → ZDF Ladder → Audio Out",
-      "details": "Nonlinear TPT/ZDF 4-pole ladder filter that self-oscillates cleanly at exact cutoff frequency, restores passband low end under high resonance, and stays strictly bounded under audio-rate FM sweeps."
+      "ports": "Audio In (+ Audio-Rate Cutoff FM) → ZDF Ladder → Audio Out"
     },
     {
       "kind": "FormantFilters",
@@ -600,8 +555,7 @@
       "tags": "filter spectral",
       "summary": "Three parallel formants morphing continuously through A/E/I/O/U.",
       "controls": "vowelPos (0–4) · shiftOctaves · q · mix",
-      "ports": "Audio In → 3× Parallel Formant Bandpasses → Audio Out",
-      "details": "Three parallel formants morphing continuously through A/E/I/O/U."
+      "ports": "Audio In → 3× Parallel Formant Bandpasses → Audio Out"
     },
     {
       "kind": "Equalisers",
@@ -609,8 +563,7 @@
       "tags": "filter mastering",
       "summary": "Up to eight bands of bell, shelf, notch, band-pass, tilt and cut filters.",
       "controls": "shape · frequency · gain · q · slope",
-      "ports": "Multichannel In → Cascaded Biquads → Multichannel Out",
-      "details": "Up to eight bands of bell, shelf, notch, band-pass, tilt and cut filters."
+      "ports": "Multichannel In → Cascaded Biquads → Multichannel Out"
     },
     {
       "kind": "StereoEqs",
@@ -618,8 +571,7 @@
       "tags": "filter routing",
       "summary": "Place any EQ band on both, left, right, mid or side.",
       "controls": "band · placement (both/L/R/mid/side)",
-      "ports": "Stereo In → M/S Encode → Placed Bands → Decode → Stereo Out",
-      "details": "Place any EQ band on both, left, right, mid or side."
+      "ports": "Stereo In → M/S Encode → Placed Bands → Decode → Stereo Out"
     },
     {
       "kind": "DynamicEqs",
@@ -627,8 +579,7 @@
       "tags": "filter dynamics",
       "summary": "Bands whose gain follows an internal or external sidechain.",
       "controls": "band · threshold · ratio · attack · release · sidechain key",
-      "ports": "Audio + Sidechain → Detector → Modulated Biquads → Audio Out",
-      "details": "Bands whose gain follows an internal or external sidechain."
+      "ports": "Audio + Sidechain → Detector → Modulated Biquads → Audio Out"
     },
     {
       "kind": "LinearPhaseEqs",
@@ -636,8 +587,7 @@
       "tags": "filter mastering",
       "summary": "Linear-phase mastering EQ: windowed FIR applied by FFT overlap-add.",
       "controls": "bands · kernel size",
-      "ports": "Stereo In → Symmetric FIR (declared latency) → Stereo Out",
-      "details": "Linear-phase mastering EQ: windowed FIR applied by FFT overlap-add."
+      "ports": "Stereo In → Symmetric FIR (declared latency) → Stereo Out"
     },
     {
       "kind": "Crossovers",
@@ -645,8 +595,7 @@
       "tags": "filter dynamics",
       "summary": "Linkwitz–Riley 24 dB/oct splits into 3 to 5 bands that sum back flat.",
       "controls": "bands (3–5) · crossover frequencies",
-      "ports": "Audio In → LR4 Band Split → N Band Outs",
-      "details": "Linkwitz–Riley 24 dB/oct splits into 3 to 5 bands that sum back flat."
+      "ports": "Audio In → LR4 Band Split → N Band Outs"
     },
     {
       "kind": "Shaper",
@@ -654,8 +603,7 @@
       "tags": "distortion",
       "summary": "tanh, hard, cubic and fold curves with ADAA and optional 2× oversampling.",
       "controls": "curve · drive (0.1–50) · bias · level · antialias · oversample",
-      "ports": "Audio In → Waveshaper (+ DC Block) → Audio Out",
-      "details": "Antiderivative antialiasing and prepared half-band 2× oversampling keep harmonics from folding back."
+      "ports": "Audio In → Waveshaper (+ DC Block) → Audio Out"
     },
     {
       "kind": "Wavefolders",
@@ -663,8 +611,7 @@
       "tags": "distortion filter",
       "summary": "Buchla/Serge wavefolder plus an organic CdS Vactrol low-pass gate.",
       "controls": "foldDrive · symmetry · lpgDecay · lpgResonance",
-      "ports": "Audio + Strike → Sine Folder → Vactrol LPG → Audio Out",
-      "details": "Buchla/Serge wavefolder plus an organic CdS Vactrol low-pass gate."
+      "ports": "Audio + Strike → Sine Folder → Vactrol LPG → Audio Out"
     },
     {
       "kind": "BitCrushers",
@@ -672,8 +619,7 @@
       "tags": "distortion mastering",
       "summary": "Bit-depth crusher, sample-rate reducer, TPDF dither and tube saturator.",
       "controls": "bits (4–24) · downsample · dither · drive · bias · mix",
-      "ports": "Audio In → Crush / Hold / Tube → Audio Out",
-      "details": "Bit-depth crusher, sample-rate reducer, TPDF dither and tube saturator."
+      "ports": "Audio In → Crush / Hold / Tube → Audio Out"
     },
     {
       "kind": "ModDelays",
@@ -681,8 +627,7 @@
       "tags": "modfx space",
       "summary": "Quadrature stereo BBD chorus/flanger and damped ping-pong tape delay.",
       "controls": "rateHz · depthMs · delayMs · feedback · left/rightMs · crossFeed · dampHz · mix",
-      "ports": "Stereo In → Modulated Delay Lines → Stereo Out",
-      "details": "Quadrature stereo BBD chorus/flanger and damped ping-pong tape delay."
+      "ports": "Stereo In → Modulated Delay Lines → Stereo Out"
     },
     {
       "kind": "Phasers",
@@ -690,8 +635,7 @@
       "tags": "modfx",
       "summary": "2–12 stage quadrature stereo phaser with exponential sweep and feedback.",
       "controls": "stages (2–12) · rateHz · depth · feedback (±) · mix",
-      "ports": "Stereo In → Allpass Cascade → Stereo Out",
-      "details": "2–12 stage quadrature stereo phaser with exponential sweep and feedback."
+      "ports": "Stereo In → Allpass Cascade → Stereo Out"
     },
     {
       "kind": "RingModulators",
@@ -699,8 +643,7 @@
       "tags": "modfx routing",
       "summary": "Ring modulator, Hilbert Bode frequency shifter and stereo tremolo/auto-panner.",
       "controls": "carrierHz · shiftHz · rateHz · depth · stereoPhase",
-      "ports": "Audio In → Ring / 8-Pole Hilbert SSB / Auto-Pan → Stereo Out",
-      "details": "Ring modulator, Hilbert Bode frequency shifter and stereo tremolo/auto-panner."
+      "ports": "Audio In → Ring / 8-Pole Hilbert SSB / Auto-Pan → Stereo Out"
     },
     {
       "kind": "Shifter",
@@ -708,8 +651,7 @@
       "tags": "modfx",
       "summary": "Single-sideband frequency shift or ring modulation, ±5 kHz.",
       "controls": "shift (Hz) · ring · mix",
-      "ports": "Audio In → SSB Shifter → Audio Out",
-      "details": "Single-sideband frequency shift or ring modulation, ±5 kHz."
+      "ports": "Audio In → SSB Shifter → Audio Out"
     },
     {
       "kind": "RotarySpeakers",
@@ -717,8 +659,7 @@
       "tags": "modfx distortion",
       "summary": "Leslie 122 dual-rotor cabinet with spin inertia, Doppler and tube drive.",
       "controls": "speed (brake/slow/fast) · drive · hornDepth · drumDepth",
-      "ports": "Audio In → 800 Hz Crossover → Doppler Horn + Drum → Stereo Out",
-      "details": "Leslie 122 dual-rotor cabinet with spin inertia, Doppler and tube drive."
+      "ports": "Audio In → 800 Hz Crossover → Doppler Horn + Drum → Stereo Out"
     },
     {
       "kind": "Reverb",
@@ -726,8 +667,7 @@
       "tags": "space",
       "summary": "Four-line feedback-delay-network reverb with freeze.",
       "controls": "size · decay (T60) · damping · diffusion · mix · freeze",
-      "ports": "Audio In → 4-Line FDN → Audio Out",
-      "details": "Four-line feedback-delay-network reverb with freeze."
+      "ports": "Audio In → 4-Line FDN → Audio Out"
     },
     {
       "kind": "ShimmerReverbs",
@@ -735,8 +675,7 @@
       "tags": "space spectral",
       "summary": "Stereo Householder FDN with octave, fifth or sub-octave shimmer in the tank.",
       "controls": "size · decay · damping · shimmer · shiftSemitones · width · mix",
-      "ports": "Stereo In → FDN + Pitch Taps → Stereo Out",
-      "details": "Stereo Householder FDN with octave, fifth or sub-octave shimmer in the tank."
+      "ports": "Stereo In → FDN + Pitch Taps → Stereo Out"
     },
     {
       "kind": "SpringReverbs",
@@ -744,8 +683,7 @@
       "tags": "space",
       "summary": "Dual-spring surf & dub tank: drip excitation and 6-stage chirp dispersion.",
       "controls": "decay · dispersion · drip · tone · width · mix",
-      "ports": "Audio In → 2 Detuned Spring Lines → Stereo Out",
-      "details": "Dual-spring surf & dub tank: drip excitation and 6-stage chirp dispersion."
+      "ports": "Audio In → 2 Detuned Spring Lines → Stereo Out"
     },
     {
       "kind": "Convolvers",
@@ -753,8 +691,7 @@
       "tags": "space mastering",
       "summary": "Zero-latency partitioned FFT stereo convolution for IR reverbs and cabinets.",
       "controls": "blockSize · preDelayMs · normalize · mix",
-      "ports": "Stereo In + Impulse Response → Partitioned FFT Overlap-Add → Stereo Out",
-      "details": "Zero-latency partitioned FFT stereo convolution for IR reverbs and cabinets."
+      "ports": "Stereo In + Impulse Response → Partitioned FFT Overlap-Add → Stereo Out"
     },
     {
       "kind": "Diffusers",
@@ -762,8 +699,7 @@
       "tags": "space",
       "summary": "Series Schroeder allpass diffusion as a standalone building block.",
       "controls": "stages · delays · gain",
-      "ports": "Audio In → Allpass Chain → Audio Out",
-      "details": "Series Schroeder allpass diffusion as a standalone building block."
+      "ports": "Audio In → Allpass Chain → Audio Out"
     },
     {
       "kind": "Delay",
@@ -771,8 +707,7 @@
       "tags": "space routing",
       "summary": "Whole-sample delay line, e.g. a Haas offset on one side of a stereo pair.",
       "controls": "samples",
-      "ports": "Audio In → Delay → Audio Out",
-      "details": "Whole-sample delay line, e.g. a Haas offset on one side of a stereo pair."
+      "ports": "Audio In → Delay → Audio Out"
     },
     {
       "kind": "Compressors",
@@ -780,8 +715,7 @@
       "tags": "dynamics",
       "summary": "Feed-forward compressor over any channel count, every channel linked.",
       "controls": "threshold · ratio · knee · attack · release · window · detector · makeup",
-      "ports": "Multichannel In (+ Sidechain) → Detector → Gain → Multichannel Out",
-      "details": "Feed-forward compressor over any channel count, every channel linked."
+      "ports": "Multichannel In (+ Sidechain) → Detector → Gain → Multichannel Out"
     },
     {
       "kind": "Limiters",
@@ -789,8 +723,7 @@
       "tags": "dynamics mastering",
       "summary": "Brick-wall lookahead limiter with 16× true-peak ceiling.",
       "controls": "ceiling · lookahead · release",
-      "ports": "Multichannel In → Lookahead Gain → Multichannel Out",
-      "details": "Brick-wall lookahead limiter with 16× true-peak ceiling."
+      "ports": "Multichannel In → Lookahead Gain → Multichannel Out"
     },
     {
       "kind": "Multibands",
@@ -798,8 +731,7 @@
       "tags": "dynamics mastering",
       "summary": "Multiband compressor and limiter on Linkwitz–Riley crossovers.",
       "controls": "bands · per-band threshold · ratio · attack · release",
-      "ports": "Audio In → LR4 Split → Per-Band Dynamics → Sum → Audio Out",
-      "details": "Multiband compressor and limiter on Linkwitz–Riley crossovers."
+      "ports": "Audio In → LR4 Split → Per-Band Dynamics → Sum → Audio Out"
     },
     {
       "kind": "Gates",
@@ -807,8 +739,7 @@
       "tags": "dynamics",
       "summary": "Linked noise gate and downward expander with hysteresis and hold.",
       "controls": "threshold · hysteresis · ratio · floorDb · attack · hold · release · highPass",
-      "ports": "Multichannel In → Sidechain HPF → Gate → Multichannel Out",
-      "details": "Linked noise gate and downward expander with hysteresis and hold."
+      "ports": "Multichannel In → Sidechain HPF → Gate → Multichannel Out"
     },
     {
       "kind": "DeEssers",
@@ -816,8 +747,7 @@
       "tags": "dynamics mastering",
       "summary": "Split-band or wideband de-esser with range cap and listen solo.",
       "controls": "frequency · threshold · ratio · rangeDb · attack · release · mode · listen",
-      "ports": "Audio In → LR4 Split → Compressor → Audio Out",
-      "details": "Split-band or wideband de-esser with range cap and listen solo."
+      "ports": "Audio In → LR4 Split → Compressor → Audio Out"
     },
     {
       "kind": "TransientShapers",
@@ -825,8 +755,7 @@
       "tags": "dynamics",
       "summary": "Threshold-independent attack and sustain shaper.",
       "controls": "attackDb · sustainDb · fastMs · slowMs · releaseMs",
-      "ports": "Multichannel In → Dual Envelope → Gain → Multichannel Out",
-      "details": "Threshold-independent attack and sustain shaper."
+      "ports": "Multichannel In → Dual Envelope → Gain → Multichannel Out"
     },
     {
       "kind": "Lfo",
@@ -834,8 +763,7 @@
       "tags": "modulator",
       "summary": "Seven shapes, tempo sync, fade-in, bipolar and song-position phase.",
       "controls": "frequency · shape · phase · width · depth · sync · division · fade · polarity · retrigger",
-      "ports": "→ Control Out",
-      "details": "Seven shapes, tempo sync, fade-in, bipolar and song-position phase."
+      "ports": "→ Control Out"
     },
     {
       "kind": "Envelopes",
@@ -843,8 +771,7 @@
       "tags": "modulator",
       "summary": "ADSR that retriggers from the current level and releases from the held level.",
       "controls": "attack · decay · sustain · release",
-      "ports": "Gate → ADSR → Control Out",
-      "details": "ADSR that retriggers from the current level and releases from the held level."
+      "ports": "Gate → ADSR → Control Out"
     },
     {
       "kind": "MultiEnvelopes",
@@ -852,8 +779,7 @@
       "tags": "modulator",
       "summary": "Multi-segment envelope with per-segment curves and sustain loop points.",
       "controls": "segments · curve · loop start/end",
-      "ports": "Gate → Segments → Control Out",
-      "details": "Multi-segment envelope with per-segment curves and sustain loop points."
+      "ports": "Gate → Segments → Control Out"
     },
     {
       "kind": "EnvelopeFollowers",
@@ -861,8 +787,7 @@
       "tags": "modulator analysis",
       "summary": "Peak or RMS amplitude tracking into a smooth 0–1 control.",
       "controls": "mode (peak/RMS) · attack · release",
-      "ports": "Audio In → Follower → Control Out",
-      "details": "Peak or RMS amplitude tracking into a smooth 0–1 control."
+      "ports": "Audio In → Follower → Control Out"
     },
     {
       "kind": "Smoother",
@@ -870,8 +795,7 @@
       "tags": "modulator",
       "summary": "Exponential or linear slew with continuous state.",
       "controls": "time · linear",
-      "ports": "Control In → Slew → Control Out",
-      "details": "Exponential or linear slew with continuous state."
+      "ports": "Control In → Slew → Control Out"
     },
     {
       "kind": "Macros",
@@ -879,8 +803,7 @@
       "tags": "modulator",
       "summary": "One normalised amount mapped onto many typed parameters.",
       "controls": "amount · targets · ranges",
-      "ports": "Macro → Parameter Targets",
-      "details": "One normalised amount mapped onto many typed parameters."
+      "ports": "Macro → Parameter Targets"
     },
     {
       "kind": "ModulatedGain",
@@ -888,8 +811,7 @@
       "tags": "modulator routing",
       "summary": "Gain driven by an LFO or envelope: tremolo, ducking, swells.",
       "controls": "level · modulation",
-      "ports": "Audio + Control In → VCA → Audio Out",
-      "details": "Gain driven by an LFO or envelope: tremolo, ducking, swells."
+      "ports": "Audio + Control In → VCA → Audio Out"
     },
     {
       "kind": "MidiNotes",
@@ -897,8 +819,7 @@
       "tags": "midi",
       "summary": "Single MIDI note source with pitch, velocity and gate length.",
       "controls": "pitch · velocity · gate",
-      "ports": "→ Notes Out",
-      "details": "Single MIDI note source with pitch, velocity and gate length."
+      "ports": "→ Notes Out"
     },
     {
       "kind": "FormulaNotes",
@@ -906,8 +827,7 @@
       "tags": "midi",
       "summary": "A typed formula over step t becomes one MIDI note per step.",
       "controls": "formula · velocity · step (frames) · gate · steps",
-      "ports": "Formula → Notes Out",
-      "details": "A typed formula over step t becomes one MIDI note per step."
+      "ports": "Formula → Notes Out"
     },
     {
       "kind": "Arpeggiators",
@@ -915,8 +835,7 @@
       "tags": "midi",
       "summary": "Tempo-synced arpeggiator: 8 patterns, 1–4 octaves, swing and gate.",
       "controls": "pattern · octaves · rate · swing · gate",
-      "ports": "Held Notes → Pattern → Notes Out",
-      "details": "Tempo-synced arpeggiator: 8 patterns, 1–4 octaves, swing and gate."
+      "ports": "Held Notes → Pattern → Notes Out"
     },
     {
       "kind": "ChordEngines",
@@ -924,8 +843,7 @@
       "tags": "midi",
       "summary": "Chord generator with drop-2/drop-3/open voicings and minimum-motion leading.",
       "controls": "quality · voicing · scale · inversion",
-      "ports": "Notes In → Chord & Voicing → Notes Out",
-      "details": "Chord generator with drop-2/drop-3/open voicings and minimum-motion leading."
+      "ports": "Notes In → Chord & Voicing → Notes Out"
     },
     {
       "kind": "StepSequencers",
@@ -933,8 +851,7 @@
       "tags": "midi modulator",
       "summary": "1–64 steps with glide and straight, dotted and triplet timing.",
       "controls": "steps (1–64) · glide · note value",
-      "ports": "Transport → Steps → Control Out",
-      "details": "1–64 steps with glide and straight, dotted and triplet timing."
+      "ports": "Transport → Steps → Control Out"
     },
     {
       "kind": "EuclideanRhythms",
@@ -942,8 +859,7 @@
       "tags": "midi",
       "summary": "Bjorklund rhythms with swing, accents, humanize and step probability.",
       "controls": "pulses · steps · rotation · swing · humanizeMs · probability",
-      "ports": "Transport → Bjorklund Pattern → Micro-Timed Notes",
-      "details": "Bjorklund rhythms with swing, accents, humanize and step probability."
+      "ports": "Transport → Bjorklund Pattern → Micro-Timed Notes"
     },
     {
       "kind": "MidiClocks",
@@ -951,8 +867,7 @@
       "tags": "midi",
       "summary": "24-PPQN MIDI clock with zero drift, Song Position and an external PLL follower.",
       "controls": "bpm · PPQN · follow external",
-      "ports": "Transport → Clock Bytes / External Clock → Tempo",
-      "details": "24-PPQN MIDI clock with zero drift, Song Position and an external PLL follower."
+      "ports": "Transport → Clock Bytes / External Clock → Tempo"
     },
     {
       "kind": "PolyVoices",
@@ -960,8 +875,7 @@
       "tags": "midi instrument",
       "summary": "1–16 voice allocator with 5 steal/legato policies, CC64 sustain, and glide.",
       "controls": "maxVoices (1–16) · stealMode · bendRange · glideSeconds · sustainPedal",
-      "ports": "MIDI Note / CC64 / Pitch Bend → Voice Allocator → Active Voice Frequencies",
-      "details": "Allocates voices with releasing-first Oldest/Quietest/Lowest/Highest stealing, click-free MonoLegato held-note stacks without gate retrigger, CC64 sustain pedal separation, pitch bend, and exponential portamento."
+      "ports": "MIDI Note / CC64 / Pitch Bend → Voice Allocator → Active Voice Frequencies"
     },
     {
       "kind": "MicrotonalTunings",
@@ -969,8 +883,7 @@
       "tags": "midi",
       "summary": "EDO, Just, Pythagorean and Bohlen-Pierce scales plus a Scala .scl parser.",
       "controls": "12–53 EDO · Just 5-limit · .scl file · root",
-      "ports": "MIDI / Scala .scl → Tuning → Frequencies",
-      "details": "EDO, Just, Pythagorean and Bohlen-Pierce scales plus a Scala .scl parser."
+      "ports": "MIDI / Scala .scl → Tuning → Frequencies"
     },
     {
       "kind": "BeatSlicers",
@@ -978,8 +891,7 @@
       "tags": "midi analysis",
       "summary": "Onset detection, zero-crossing slicing and slice-to-pad MIDI mapping.",
       "controls": "sensitivity · minGapMs · snapZeroCrossing",
-      "ports": "Audio In → Onsets → Slices + MIDI Pads",
-      "details": "Onset detection, zero-crossing slicing and slice-to-pad MIDI mapping."
+      "ports": "Audio In → Onsets → Slices + MIDI Pads"
     },
     {
       "kind": "Stereo",
@@ -987,8 +899,7 @@
       "tags": "routing",
       "summary": "Copy a mono signal to both channels.",
       "controls": "—",
-      "ports": "Mono In → Stereo Out",
-      "details": "Copy a mono signal to both channels."
+      "ports": "Mono In → Stereo Out"
     },
     {
       "kind": "Panner",
@@ -996,8 +907,7 @@
       "tags": "routing",
       "summary": "Equal-power pan of a mono signal.",
       "controls": "pan (-1..1)",
-      "ports": "Mono In → Stereo Out",
-      "details": "Equal-power pan of a mono signal."
+      "ports": "Mono In → Stereo Out"
     },
     {
       "kind": "Split",
@@ -1005,8 +915,7 @@
       "tags": "routing",
       "summary": "N-channel signal into N mono outlets.",
       "controls": "channels",
-      "ports": "N-Channel In → N Mono Outs",
-      "details": "N-channel signal into N mono outlets."
+      "ports": "N-Channel In → N Mono Outs"
     },
     {
       "kind": "Join",
@@ -1014,8 +923,7 @@
       "tags": "routing",
       "summary": "N mono inlets into one N-channel signal.",
       "controls": "channels",
-      "ports": "N Mono Ins → N-Channel Out",
-      "details": "N mono inlets into one N-channel signal."
+      "ports": "N Mono Ins → N-Channel Out"
     },
     {
       "kind": "Route",
@@ -1023,8 +931,7 @@
       "tags": "routing",
       "summary": "Remap channels: swap, duplicate or silence any channel.",
       "controls": "channel map",
-      "ports": "N-Channel In → M-Channel Out",
-      "details": "Remap channels: swap, duplicate or silence any channel."
+      "ports": "N-Channel In → M-Channel Out"
     },
     {
       "kind": "Downmix",
@@ -1032,8 +939,7 @@
       "tags": "routing",
       "summary": "Sum a stereo pair to mono.",
       "controls": "—",
-      "ports": "Stereo In → Mono Out",
-      "details": "Sum a stereo pair to mono."
+      "ports": "Stereo In → Mono Out"
     },
     {
       "kind": "Mixer",
@@ -1041,8 +947,7 @@
       "tags": "routing",
       "summary": "Two inputs, each with its own gain.",
       "controls": "first gain · second gain",
-      "ports": "Two Ins → One Out",
-      "details": "Two inputs, each with its own gain."
+      "ports": "Two Ins → One Out"
     },
     {
       "kind": "Gain",
@@ -1050,8 +955,7 @@
       "tags": "routing",
       "summary": "Static level with headroom.",
       "controls": "level",
-      "ports": "Audio In → Audio Out",
-      "details": "Static level with headroom."
+      "ports": "Audio In → Audio Out"
     },
     {
       "kind": "StereoImagers",
@@ -1059,8 +963,7 @@
       "tags": "routing mastering",
       "summary": "Mid/side width, 24 dB/oct side-only bass mono-maker and balance.",
       "controls": "width · monoBelowHz · balance",
-      "ports": "Stereo In → M/S → Width + Mono-Maker → Stereo Out",
-      "details": "Mid/side width, 24 dB/oct side-only bass mono-maker and balance."
+      "ports": "Stereo In → M/S → Width + Mono-Maker → Stereo Out"
     },
     {
       "kind": "Output",
@@ -1068,8 +971,7 @@
       "tags": "routing",
       "summary": "Mono or stereo patch output to the track, buses and sends.",
       "controls": "—",
-      "ports": "Audio In → Track",
-      "details": "Mono or stereo patch output to the track, buses and sends."
+      "ports": "Audio In → Track"
     },
     {
       "kind": "MasteringChains",
@@ -1077,8 +979,7 @@
       "tags": "mastering",
       "summary": "One-call genre-calibrated mastering pipeline with a before/after audit.",
       "controls": "genre (6 presets) · monoMakerHz · subCutHz · airDb · tapeDrive · targetLufs · ceilingDb",
-      "ports": "Stereo Mix → Imager → Analog EQ → Tape → LUFS + 16× Limiter → Audited Master",
-      "details": "Composes 24 dB/oct sub-bass mono-making, analog-matched mastering EQ, optional reel-to-reel glue, ITU-R BS.1770-4 LUFS calibration, and 16× true-peak limiting into one audited mastering pass."
+      "ports": "Stereo Mix → Imager → Analog EQ → Tape → LUFS + 16× Limiter → Audited Master"
     },
     {
       "kind": "TapeMachines",
@@ -1086,8 +987,7 @@
       "tags": "mastering distortion",
       "summary": "Reel-to-reel tape: wow, flutter, head bump, flux saturation and hiss.",
       "controls": "drive · bias · headBumpDb/Hz · hfRolloffHz · wowDepthMs · flutterDepthMs · hiss · mix",
-      "ports": "Stereo In → Tape Flux Model → Stereo Out",
-      "details": "Reel-to-reel tape: wow, flutter, head bump, flux saturation and hiss."
+      "ports": "Stereo In → Tape Flux Model → Stereo Out"
     },
     {
       "kind": "AnalogSumming",
@@ -1095,8 +995,7 @@
       "tags": "mastering distortion",
       "summary": "Console summing: saturation, band limits, noise, crosstalk and slew.",
       "controls": "channelDrive · busDrive · low/highCutHz · noiseFloor · crosstalk · railLimit · slewRate",
-      "ports": "Tracks → Analog Bus → Stereo Out",
-      "details": "A bit-exact transparent sum when every non-ideality is zero."
+      "ports": "Tracks → Analog Bus → Stereo Out"
     },
     {
       "kind": "Loudness",
@@ -1104,8 +1003,7 @@
       "tags": "analysis mastering",
       "summary": "BS.1770-4 / EBU R128 LUFS, 16× true peak and low-end correlation.",
       "controls": "integrated · short-term · momentary · true peak",
-      "ports": "Stereo In → K-Weighting + Gating → Meters",
-      "details": "BS.1770-4 / EBU R128 LUFS, 16× true peak and low-end correlation."
+      "ports": "Stereo In → K-Weighting + Gating → Meters"
     },
     {
       "kind": "MixAnalysis",
@@ -1113,8 +1011,7 @@
       "tags": "analysis mastering",
       "summary": "Genre target curves, masking report, EQ advice and mix-gate audit.",
       "controls": "genre (6 targets)",
-      "ports": "Multitrack → Spectra + Loudness → Report",
-      "details": "Genre target curves, masking report, EQ advice and mix-gate audit."
+      "ports": "Multitrack → Spectra + Loudness → Report"
     },
     {
       "kind": "Spectra",
@@ -1122,8 +1019,7 @@
       "tags": "analysis",
       "summary": "Octave-band spectrum from Hann-windowed FFT frames.",
       "controls": "frame size · bands",
-      "ports": "Audio In → FFT → Octave Bands",
-      "details": "Octave-band spectrum from Hann-windowed FFT frames."
+      "ports": "Audio In → FFT → Octave Bands"
     },
     {
       "kind": "PitchTrackers",
@@ -1131,8 +1027,7 @@
       "tags": "analysis",
       "summary": "YIN pitch estimation with scale and timeline quantizing.",
       "controls": "minHz · maxHz · threshold · scale",
-      "ports": "Audio In → YIN → Pitch + Correction Plan",
-      "details": "YIN pitch estimation with scale and timeline quantizing."
+      "ports": "Audio In → YIN → Pitch + Correction Plan"
     }
   ]
 }

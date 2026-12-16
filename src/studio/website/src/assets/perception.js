@@ -37,7 +37,7 @@
     });
   });
 
-  // 1. Studio 3-View Screenshot Tabs
+  // 1. Studio film and screenshots
   const tabButtons = document.querySelectorAll("[data-view-tab]");
   const tabPanels = document.querySelectorAll("[data-view-panel]");
   tabButtons.forEach((btn) => {
@@ -48,8 +48,29 @@
       );
       tabPanels.forEach((p) => {
         p.hidden = p.getAttribute("data-view-panel") !== target;
+        if (p.hidden) p.querySelector("video")?.pause();
       });
     });
+  });
+
+  // A track's patch and instrument views take turns until you pick one, and wait while you point at them.
+  document.querySelectorAll("[data-view-panel]:has([data-face])").forEach((panel) => {
+    const faces = panel.querySelectorAll(".stage-trigger");
+    const picks = [...panel.querySelectorAll("[data-face]")];
+    const show = (next) => picks.forEach((pick, i) => {
+      faces[i].hidden = i !== next;
+      pick.setAttribute("aria-pressed", String(i === next));
+    });
+    const turn = () => {
+      if (panel.hidden || panel.matches(":hover, :focus-within") || document.querySelector("dialog[open]")) return;
+      show((picks.findIndex((pick) => pick.getAttribute("aria-pressed") === "true") + 1) % picks.length);
+    };
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = still ? 0 : setInterval(turn, 2500);
+    picks.forEach((pick, i) => pick.addEventListener("click", () => {
+      clearInterval(timer);
+      show(i);
+    }));
   });
 
   // 2. Module Category Filter (/learn/modules/)
@@ -100,15 +121,17 @@
     const title = document.getElementById("mod-modal-title");
     const cat = document.getElementById("mod-modal-cat");
     const details = document.getElementById("mod-modal-details");
+    const formula = document.getElementById("mod-modal-formula");
     const ports = document.getElementById("mod-modal-ports");
     const controls = document.getElementById("mod-modal-controls");
     document.querySelectorAll("[data-module-card]").forEach((card) => {
       card.addEventListener("click", () => {
         title.textContent = card.getAttribute("data-mod-name") || "";
         cat.textContent = card.getAttribute("data-mod-cat") || "";
-        details.textContent = card.getAttribute("data-mod-details") || "";
+        details.textContent = card.getAttribute("data-mod-summary") || "";
         ports.textContent = card.getAttribute("data-mod-ports") || "";
         controls.textContent = card.getAttribute("data-mod-controls") || "";
+        formula.replaceChildren(card.querySelector("template").content.cloneNode(true));
         modDialog.showModal();
       });
     });

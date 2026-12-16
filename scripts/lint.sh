@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # [CI-LINT] Every check of this checkout that is not the Osprey compiler's: any finding fails. Tools run
-# at pinned versions through uvx, so a laptop and CI agree byte for byte. Needs uv, node and deslop.
+# at pinned versions through uvx, so a laptop and CI agree byte for byte. Needs uv and node.
 # Usage: scripts/lint.sh (from anywhere).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -40,11 +40,11 @@ grep -rhoE 'uses: [^./][^ ]*@[^ ]+' .github | sort -u | while read -r _ ref; do
 done
 
 echo "==> Shell"
-tool shellcheck-py==0.11.0.1 shellcheck "${shell[@]}"
+tool shellcheck-py==0.12.0.1 shellcheck "${shell[@]}"
 
 echo "==> Python"
-tool ruff==0.15.17 ruff check "${python[@]}"
-tool ruff==0.15.17 ruff format --check "${python[@]}"
+tool ruff==0.17.7 ruff check "${python[@]}"
+tool ruff==0.17.7 ruff format --check "${python[@]}"
 
 echo "==> C, C++ and Objective-C++"
 tool clang-format==23.1.5 clang-format --dry-run --Werror "${native[@]}"
@@ -53,4 +53,5 @@ echo "==> JavaScript"
 for file in "${scripts[@]}"; do node --check "$file"; done
 
 echo "==> Duplication (.deslop.toml gate)"
-deslop . --nohtml --nojson --output target/deslop-report --log-to-console --log-level error --no-color
+[ "$(target/bin/deslop --version 2>/dev/null)" = "deslop $(sed -n 's/^version=//p' scripts/install-deslop.sh)" ] || scripts/install-deslop.sh target/bin
+target/bin/deslop . --nohtml --nojson --output target/deslop-report --log-to-console --log-level error --no-color
