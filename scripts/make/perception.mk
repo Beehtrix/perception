@@ -2,7 +2,8 @@
 # scripts/osprey-version [REPO-SPLIT-DISTRIBUTION]: make -f scripts/make/perception.mk BIN=<osprey> <goal>.
 BIN ?= $(shell scripts/osprey-compiler.sh)
 UNAME_S := $(shell uname -s)
-DAW_MEMORY := $(if $(filter Darwin,$(UNAME_S)),gc,arc)
+# Every platform builds the renderer under ARC [DAW-PERF].
+DAW_MEMORY := arc
 DAW_MAKE = $(MAKE) -f scripts/make/perception.mk BIN="$(BIN)"
 
 .PHONY: synth-proofs perception-ci perception-lint perception-hunt canary perception-test synth synth-headless synth-vst daw-models studio daw-render daw-play \
@@ -172,9 +173,8 @@ studio: studio-bundle
 	open "/Applications/Perception Studio.app"$(if $(SONG), --args --song "$(abspath $(SONG))")
 
 
-## daw-render: Render a song project with the daw (a JSON piano roll, its intro recording named inside) with
-##               @osprey/synth to target/daw/<project>/song.wav. SONG picks the project. Needs ffmpeg
-##               and xxd; rendering is offline and slow. [SYNTH-ARRANGEMENT-PLAYER]
+## daw-render: Render a song project with the daw to target/daw/<project>/song.wav via native binary WAV
+##               output (faster than real time; no ffmpeg or xxd). SONG picks the project. [SYNTH-ARRANGEMENT-PLAYER]
 SONG ?= src/studio/tracks/phosphor-drift.json
 SONG_DIR = target/daw/$(basename $(notdir $(SONG)))
 SONG_WAV = $(SONG_DIR)/song.wav
@@ -197,16 +197,17 @@ daw-play:
 daw-master-test: studio-bundle
 	FERROUI_HOST="$(CURDIR)/$(STUDIO_APP)/Contents/MacOS/ferroui-osprey-native" node src/toolchain/hosts/synth_vst/spectrum.mjs . song
 
-## daw-playback-rate: [DAW-TRANSPORT-LIVE-SPEED] Stream the first DAW_RATE_BARS bars of every project live: sound on both
-##                    Master channels in every bar and no packet late enough to empty the device queue.
+## daw-playback-rate: [DAW-TRANSPORT-LIVE-SPEED] [DAW-PERF-RENDER] Stream the first DAW_RATE_BARS bars (0 = whole
+##                    song) of every project live and render to WAV: sound on both Master channels, zero late
+##                    packets, bit-exact live-vs-WAV parity, and offline WAV export faster than real time.
 DAW_RATE_RENDERER ?= target/daw-profile/rate-renderer
-DAW_RATE_SONGS ?= $(sort $(wildcard src/studio/tracks/*.json))
+DAW_RATE_SONGS ?= $(sort $(wildcard src/studio/tracks/*.json) $(wildcard src/studio/tracks/chatmusician/*.json))
 DAW_RATE_BARS ?= 8
 .PHONY: daw-playback-rate
 daw-playback-rate:
 	mkdir -p target/daw-profile
 	nice -n 10 $(BIN) build src/studio/render --memory=$(DAW_MEMORY) -o "$(DAW_RATE_RENDERER)"
-	OSPREY_GC_HEAP_MB=32 node scripts/make/daw-playback-rate.mjs "$(DAW_RATE_RENDERER)" "$(DAW_RATE_BARS)" $(DAW_RATE_SONGS)
+	node scripts/make/daw-playback-rate.mjs "$(DAW_RATE_RENDERER)" "$(DAW_RATE_BARS)" $(DAW_RATE_SONGS)
 
 .PHONY: synth-vst-ui synth-vst-ui-headless
 ## synth-vst-ui: Perception Modular's real discovery, parameter and routing journey in a native window.
